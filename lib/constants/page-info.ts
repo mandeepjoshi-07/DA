@@ -1,0 +1,480 @@
+export interface PageInfo {
+  title: string;
+  description: string;
+  features: string[];
+}
+
+export const PAGE_INFO: Record<string, PageInfo> = {
+  invoices: {
+    title: "Invoices & Payments Hub",
+    description: "Comprehensive financial management for your projects.",
+    features: [
+      "Create, edit, and duplicate professional project invoices.",
+      "Monitor real-time payment status (Draft, Sent, Paid, Overdue).",
+      "Record partial payments and track remaining balances.",
+      "Generate and download PDF receipts for clients.",
+      "Bulk upload data using Excel templates for high efficiency.",
+    ],
+  },
+  receiving: {
+    title: "Receiving & Inventory Hub",
+    description: "Manage incoming materials and update project inventory.",
+    features: [
+      "Record received items against Purchase Orders.",
+      "Track serial numbers and batch details for materials.",
+      "Automatically update multiple inventory records in real-time.",
+      "Manage proof of delivery documents and inspection reports.",
+      "Monitor discrepancies between ordered and received quantities.",
+    ],
+  },
+  procurement: {
+    title: "Procurement Management",
+    description: "Streamline your purchase requests and supplier sourcing.",
+    features: [
+      "Create and track purchase requests for project materials.",
+      "Manage vendor quotations and comparison sheets.",
+      "Convert approved requests into official Purchase Orders.",
+      "Track approval workflows and procurement stage progress.",
+      "Maintain a centralized history of all procurement activities.",
+    ],
+  },
+  inventory: {
+    title: "Global Inventory Control",
+    description: "Real-time visibility into your materials and equipment across all projects.",
+    features: [
+      "Monitor stock levels, locations, and material categories.",
+      "Track material movements and internal transfers.",
+      "Set low-stock alerts and manage reorder points.",
+      "View detailed transaction history for every item.",
+      "Conduct stock audits and adjustments with full traceability.",
+    ],
+  },
+  suppliers: {
+    title: "Supplier Directory",
+    description: "Manage your network of trusted vendors and service providers.",
+    features: [
+      "Maintain detailed profiles for all suppliers and subcontractors.",
+      "Track supplier performance, ratings, and compliance documents.",
+      "Access contact information and service categories quickly.",
+      "Bulk upload supplier lists for rapid database setup.",
+      "Categorize suppliers by trade, location, and preferred status.",
+    ],
+  },
+  projects: {
+    title: "Project Command Center",
+    description: "End-to-end oversight of your engineering and architectural projects.",
+    features: [
+      "Track project timelines, milestones, and work stages.",
+      "Manage project-specific documents and technical drawings.",
+      "Monitor project budgets and financial health.",
+      "Assign team members and manage role-based access.",
+      "Visualize progress through dedicated project dashboards.",
+    ],
+  },
+  clients: {
+    title: "Client Relationship Management",
+    description: "Manage client profiles and track all associated interactions.",
+    features: [
+      "Store client contact details, billing addresses, and history.",
+      "Track all projects and financial transactions per client.",
+      "Manage client-specific preferences and communication logs.",
+      "Monitor outstanding balances and credit limits.",
+      "Import client lists from external systems easily.",
+    ],
+  },
+  vouchers: {
+    title: "Voucher & Expense Tracking",
+    description: "Control company expenses and internal financial payouts.",
+    features: [
+      "Record and categorize various company and project expenses.",
+      "Manage petty cash and recurring payment vouchers.",
+      "Track multi-level approval status for all expenditures.",
+      "Attach digital copies of receipts for audit compliance.",
+      "Generate expense reports for accounting and tax purposes.",
+    ],
+  },
+  attendance: {
+    title: "Attendance & HR Hub",
+    description: "Monitor workforce availability and track working hours.",
+    features: [
+      "Track daily clock-in/out via web and mobile interfaces.",
+      "Monitor real-time status of employees (Present, Absent, On Leave).",
+      "Manage leave applications and approval workflows.",
+      "Generate monthly attendance reports for payroll processing.",
+      "Configure office locations and workforce shifts.",
+    ],
+  },
+  enquiries: {
+    title: "Enquiries Hub",
+    description: "Manage client enquiries and convert them to projects.",
+    features: [
+      "Track recent enquiries and conversion rates.",
+      "Manage client enquiries and convert them to projects.",
+    ]
+  },
+  "enquiries-reports": {
+    title: "CRM Reports & Analytics",
+    description: "Analyse your enquiry pipeline, conversion rates, and demand patterns.",
+    features: [
+      "View conversion rate from enquiry to project.",
+      "Track enquiry volume trends over time with charts.",
+      "Break down enquiries by status, priority, and project type.",
+      "Identify top clients by number of enquiries and budget.",
+      "Monitor average response and resolution times.",
+      "Export report data for offline analysis.",
+    ],
+  },
+  users: {
+    title: "User Management",
+    description: "Control system access and manage administrative accounts.",
+    features: [
+      "Add, edit, and deactivate system users and administrators.",
+      "Assign granular role-based permissions (Admin, Manager, User).",
+      "Monitor user activity and last login timestamps.",
+      "Manage company-wide access policies and security settings.",
+      "Maintain a secure and organized administrative team.",
+    ],
+  },
+  settings: {
+    title: "System Settings",
+    description: "Configure global preferences and business configurations.",
+    features: [
+      "Customize company profile and contact information.",
+      "Set default currency, unit systems, and locale preferences.",
+      "Configure tax rates and financial year settings.",
+      "Manage notification preferences and system integrations.",
+      "Tailor the platform to match your business workflow.",
+    ],
+  },
+  billing: {
+    title: "Subscription & Billing",
+    description: "Manage your platform subscription and billing history.",
+    features: [
+      "View current plan details and feature limits.",
+      "Upgrade or downgrade your subscription tier.",
+      "Access and download billing invoices and receipts.",
+      "Manage payment methods for automated renewals.",
+      "Monitor resource usage against plan quotas.",
+    ],
+  },
+  subscription: {
+    title: "Subscription & Billing",
+    description: "Manage your platform subscription and billing history.",
+    features: [
+      "View current plan details and feature limits.",
+      "Upgrade or downgrade your subscription tier.",
+      "Access and download billing invoices and receipts.",
+      "Manage payment methods for automated renewals.",
+      "Monitor resource usage against plan quotas.",
+    ],
+  },
+  profile: {
+    title: "User Profile",
+    description: "Manage your personal account details and preferences.",
+    features: [
+      "Update your name, email, and contact information.",
+      "Change your account password and security settings.",
+      "Set your personal dashboard preferences and themes.",
+      "View your assigned roles and system permissions.",
+      "Manage your active sessions and device security.",
+    ],
+  },
+  hrms: {
+    title: "Human Resource Management",
+    description: "Centralized employee management and lifecycle tracking.",
+    features: [
+      "Maintain comprehensive employee records and digital files.",
+      "Manage departments, roles, and organizational hierarchy.",
+      "Track employee status, work history, and performance.",
+      "Streamline onboarding and offboarding procedures.",
+      "Monitor workforce diversity and administrative compliance.",
+    ],
+  },
+  payments: {
+    title: "Payment Tracking",
+    description: "Monitor and record all financial collections and disbursements.",
+    features: [
+      "Record incoming payments against project invoices.",
+      "Track payment methods (Cash, Transfer, Card, etc.).",
+      "Monitor historical payment trends and collection efficiency.",
+      "Manage references and transaction IDs for reconciliations.",
+      "Generate detailed payment reports for accounting.",
+    ],
+  },
+  recommendations: {
+    title: "AI Product Recommendations",
+    description: "Get tailored hardware recommendations based on your project requirements.",
+    features: [
+      "Automatically match AC units to calculated heat load requirements.",
+      "Compare different machine configurations and efficiency ratings.",
+      "Identify the most cost-effective multi-unit combinations.",
+      "Access AI-generated explanations for recommended systems.",
+      "Add selected recommendations directly to your project workflow.",
+    ],
+  },
+  notifications: {
+    title: "System Notifications",
+    description: "Stay updated with important system alerts, project updates, and reminders.",
+    features: [
+      "Real-time alerts for project crossovers and milestone completions.",
+      "Monitor system-generated warnings and error logs.",
+      "Track inventory alerts and low-stock notifications.",
+      "Receive automated reminders for pending approvals and tasks.",
+      "Manage notification filters to focus on priority updates.",
+    ],
+  },
+  accounts: {
+    title: "Financial Accounts",
+    description: "Manage your organization's financial records, balances, and transaction history.",
+    features: [
+      "Track total balances across multiple accounts and currency types.",
+      "Monitor income and expenditure trends with detailed analytics.",
+      "Log and categorize every financial transaction for transparency.",
+      "Export financial data for external audits and tax preparation.",
+      "Maintain a secure ledger of all business-related fiscal activities.",
+    ],
+  },
+  items: {
+    title: "Item & Material Catalog",
+    description: "Manage the global directory of materials, equipment, and hardware.",
+    features: [
+      "Maintain a comprehensive list of all items used across projects.",
+      "Categorize items by type, unit of measure, and specifications.",
+      "Track base prices and preferred suppliers for each item.",
+      "Manage item variants and specialized engineering components.",
+      "Centralized control for adding new products to the system.",
+    ],
+  },
+  reports: {
+    title: "Reports & Analytics",
+    description: "Deep insights into your business performance and project metrics.",
+    features: [
+      "Generate detailed project profitability and cost analysis reports.",
+      "Monitor sales trends, conversion rates, and enquiry sources.",
+      "Track employee productivity and hrms-related attendance metrics.",
+      "Export custom data sets for stake-holder presentations.",
+      "Visualize operational health with interactive charts and tables.",
+    ],
+  },
+  "chart-of-accounts": {
+    title: "Chart of Accounts",
+    description: "Define the organizational structure for all financial tracking.",
+    features: [
+      "Set up assets, liabilities, equity, income, and expense accounts.",
+      "Create hierarchical account groups for organized reporting.",
+      "Define account types and currency preferences for bookkeeping.",
+      "Ensure compliant classification of all business transactions.",
+      "Map accounts to statutory requirements and tax categories.",
+    ],
+  },
+  ledgers: {
+    title: "Account Ledgers",
+    description: "Detailed chronological records of all financial transactions.",
+    features: [
+      "View every debit and credit entry for specific accounts.",
+      "Track transaction history with full audit trails and references.",
+      "Monitor daily balances and reconcile historical data.",
+      "Filter transactions by date range, type, or specific project.",
+      "Export ledger statements for audits and financial reviews.",
+    ],
+  },
+  financials: {
+    title: "Financial Statements",
+    description: "Comprehensive overview of your organization's fiscal health.",
+    features: [
+      "Generate Balance Sheets and Profit & Loss statements.",
+      "Monitor cash flow trends and liquidity across the business.",
+      "Analyze expenditure categories against income streams.",
+      "Track equity changes and tax liabilities in real-time.",
+      "Automated consolidation of accounts for year-end reporting.",
+    ],
+  },
+  banking: {
+    title: "Banking & Reconciliation",
+    description: "Manage bank accounts and synchronize physical statements with the ledger.",
+    features: [
+      "Track real-time balances across all company bank accounts.",
+      "Perform bank reconciliations to ensure ledger accuracy.",
+      "Manage fund transfers, deposits, and withdrawal records.",
+      "Link transactions to specific project expenses or income.",
+      "Maintain a secure history of all banking interactions.",
+    ],
+  },
+  statutory: {
+    title: "Statutory & Compliance",
+    description: "Manage tax configurations and government mandated filings.",
+    features: [
+      "Configure tax rates, GST, and other local statutory master data.",
+      "Maintain records for TDS, ESI, and PF compliance.",
+      "Track filing dates and historical compliance submissions.",
+      "Ensure all financial records adhere to local regulations.",
+      "Generate data exports for tax preparation and auditing.",
+    ],
+  },
+  reconciliation: {
+    title: "Bank Reconciliation",
+    description: "Synchronize your bank statements with your financial ledgers.",
+    features: [
+      "Import and compare bank statements with internal transactions.",
+      "Identify discrepancies and outstanding payments automatically.",
+      "Adjust ledger entries to match cleared bank balances.",
+      "Monitor monthly reconciliation status for all bank accounts.",
+      "Maintain a clear audit trail for every reconciled statement.",
+    ],
+  },
+  tally: {
+    title: "Tally ERP Integration",
+    description: "Seamless synchronization between your project data and Tally Prime/ERP.",
+    features: [
+      "Connect to local or remote Tally instances via Gateway or ODBC.",
+      "Sync master data, vouchers, and inventory records automatically.",
+      "Export reports directly into Tally's financial structure.",
+      "Map system ledgers to specific Tally account heads.",
+      "Monitor sync history and resolve data conflicts efficiently.",
+    ],
+  },
+  "payroll-vouchers": {
+    title: "Payroll Voucher Types",
+    description: "Define and manage accounting structures for payroll disbursements.",
+    features: [
+      "Configure voucher types for salaries, bonuses, and deductions.",
+      "Link payroll components to specific ledger account heads.",
+      "Automate journal entries for monthly payroll processing.",
+      "Ensure accurate financial reporting of employee costs.",
+      "Tailor accounting mappings to suit your business structure.",
+    ],
+  },
+  quotations: {
+    title: "Quotations",
+    description: "Create, manage, and send price estimates to clients.",
+    features: [
+      "Draft and publish professional quotations with line items and sections.",
+      "Duplicate existing quotations to speed up repeat proposals.",
+      "Generate and download client-ready PDF quotations.",
+      "Track status from Draft → Sent and monitor client acceptance.",
+      "Search and filter by quotation number, client name, or date.",
+    ],
+  },
+  invoices: {
+    title: "Invoices & Payments Hub",
+    description: "Comprehensive billing management — create invoices, record payments, and track outstanding amounts.",
+    features: [
+      "Create Project, Individual, and Service invoices with GST support.",
+      "Record full or partial payments and track remaining balances.",
+      "Monitor invoice status: Draft, Sent, Paid, Overdue, Cancelled.",
+      "Generate and download PDF invoices for clients.",
+      "Bulk upload invoices via Excel template for high-volume billing.",
+    ],
+  },
+  "abc-analysis": {
+    title: "ABC Inventory Analysis",
+    description: "Classify inventory items by consumption value to prioritise stock management and procurement.",
+    features: [
+      "Class A: top 20% of items contributing ~80% of total value — highest priority.",
+      "Class B: next 30% of items contributing ~15% of value — moderate priority.",
+      "Class C: remaining 50% of items contributing ~5% of value — lowest priority.",
+      "Switch between Value-Based (Qty × Price) and Consumption-Based (Qty only) classification modes.",
+      "Filter by category or search by item name to drill into specific segments.",
+      "Export the classified list for procurement planning and budget reviews.",
+    ],
+  },
+  "amc-register": {
+    title: "AMC Register",
+    description: "View and manage all Annual Maintenance Contracts — create, edit, renew, and track each contract.",
+    features: [
+      "List all AMC contracts with customer, amount, type, and period at a glance.",
+      "Track quarterly service visits (Q1–Q4) and their completion status.",
+      "Create new contracts with flexible billing cycles and service templates.",
+      "Renew expiring contracts and update pricing or service terms.",
+      "Search by contract number, client name, or contact person.",
+    ],
+  },
+  amc: {
+    title: "AMC Service Dashboard",
+    description: "Manage Annual Maintenance Contracts — servicing schedules, billing cycles, and renewal tracking.",
+    features: [
+      "Track all active AMC contracts with quarterly service progress.",
+      "Monitor overdue quarters, upcoming services, and contract value.",
+      "Generate quarterly invoices and record billing follow-ups.",
+      "Manage service contact persons per contract.",
+      "Get alerts for contracts nearing renewal or with overdue service.",
+    ],
+  },
+  maintenance: {
+    title: "Client Maintenance",
+    description: "Track preventive maintenance for client-installed equipment across all projects.",
+    features: [
+      "4-screen drill-down: Clients → Projects → Installed Items → Timeline.",
+      "View pending and overdue maintenance counts per client.",
+      "Monitor service history and upcoming schedules for each item.",
+      "Assign workers and update maintenance status in real time.",
+      "Use reusable templates to standardize preventive maintenance tasks.",
+    ],
+  },
+  "maintenance-flow": {
+    title: "Maintenance Flow",
+    description: "End-to-end service request workflow — register, assign, and complete maintenance jobs.",
+    features: [
+      "Register new service requests for equipment and HVAC systems.",
+      "Assign technicians and track job progress through each stage.",
+      "Monitor active, upcoming, and overdue service jobs at a glance.",
+      "Set up reusable service templates for common maintenance types.",
+      "Receive escalation alerts for jobs past their due date.",
+    ],
+  },
+  "maintenance-flow-register": {
+    title: "Service Management",
+    description: "View and manage all registered service records across machines and contracts.",
+    features: [
+      "Browse all service records with status, dates, and assigned technician.",
+      "Search and filter by machine, contract, or service status.",
+      "Register new machines and create service contracts.",
+      "Track visit history and completion status per service record.",
+      "Add new service entries directly from this page.",
+    ],
+  },
+  "maintenance-flow-assign": {
+    title: "Assign Visits",
+    description: "View all unassigned service visits and allocate them to available technicians.",
+    features: [
+      "See all pending visits that have not yet been assigned a worker.",
+      "Assign a technician to each visit with a single action.",
+      "Filter by machine, contract, or due date to prioritize urgent jobs.",
+      "Prevent scheduling conflicts by checking worker availability.",
+      "Track assignment status and reassign visits when needed.",
+    ],
+  },
+  "non-returnable-items": {
+    title: "Non-Returnable Items Tracker",
+    description: "Track consumable materials issued to projects and sites — one-time use stock that is not returned.",
+    features: [
+      "View all non-returnable stock issues across projects and sites.",
+      "Track item name, quantity issued, project, and issue date.",
+      "Monitor total items issued and consumption trends over time.",
+      "Search and filter by item, project, or date range.",
+      "Ensure accurate stock deduction for consumable materials.",
+    ],
+  },
+  "projects-reports": {
+    title: "Project Reports & Analytics",
+    description: "Track delivery health, completion velocity, and pipeline value across all projects.",
+    features: [
+      "Monitor total projects in range with lifetime comparison.",
+      "Track daily, weekly, and monthly project creation trends.",
+      "View completed vs overdue projects with average completion time.",
+      "Analyse pipeline budget and total project value at a glance.",
+      "Identify the largest active project by budget and status.",
+    ],
+  },
+  "maintenance-templates": {
+    title: "Maintenance Templates",
+    description: "Create and manage reusable service checklists for equipment maintenance.",
+    features: [
+      "Build standard task checklists for common maintenance types.",
+      "Link templates to specific inventory item categories.",
+      "Reuse templates across multiple maintenance records and contracts.",
+      "Edit and version templates as service requirements evolve.",
+      "Ensure consistent service quality with predefined task lists.",
+    ],
+  },
+};

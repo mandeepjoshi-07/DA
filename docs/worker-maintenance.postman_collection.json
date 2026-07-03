@@ -1,0 +1,351 @@
+{
+  "info": {
+    "name": "Worker Maintenance API",
+    "_postman_id": "worker-maintenance-collection",
+    "description": "All Worker-side Maintenance & AMC APIs for DuctArchitect. Use the Login request first to get the token, then set {{workerToken}} in the collection variable.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl",      "value": "http://localhost:3001", "type": "string" },
+    { "key": "workerToken",  "value": "",                      "type": "string" },
+    { "key": "recordId",     "value": "",                      "type": "string" },
+    { "key": "amcId",        "value": "",                      "type": "string" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{workerToken}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "1. Auth",
+      "item": [
+        {
+          "name": "Login (get token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.success && res.data?.token) {",
+                  "  pm.collectionVariables.set('workerToken', res.data.token);",
+                  "  console.log('Token saved:', res.data.token.substring(0,30) + '...');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"worker@gmail.com\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/workers/auth/login", "host": ["{{baseUrl}}"], "path": ["api","workers","auth","login"] }
+          }
+        },
+        {
+          "name": "Get Current Worker (me)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/workers/auth/me", "host": ["{{baseUrl}}"], "path": ["api","workers","auth","me"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Maintenance — List & Detail",
+      "item": [
+        {
+          "name": "Get All Assigned Tasks",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/workers/maintenance?status=all",
+              "host": ["{{baseUrl}}"],
+              "path": ["api","workers","maintenance"],
+              "query": [
+                { "key": "status", "value": "all", "description": "all | scheduled | in_progress | completed" }
+              ]
+            },
+            "description": "Returns all maintenance records assigned to this worker.\n\nResponse includes:\n- stats (total, pending, inProgress, completed, overdue)\n- data[] with derivedStatus, isOverdue, serviceLocation"
+          }
+        },
+        {
+          "name": "Get All — Pending Only",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/workers/maintenance?status=scheduled",
+              "host": ["{{baseUrl}}"],
+              "path": ["api","workers","maintenance"],
+              "query": [{ "key": "status", "value": "scheduled" }]
+            }
+          }
+        },
+        {
+          "name": "Get All — In Progress",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/workers/maintenance?status=in_progress",
+              "host": ["{{baseUrl}}"],
+              "path": ["api","workers","maintenance"],
+              "query": [{ "key": "status", "value": "in_progress" }]
+            }
+          }
+        },
+        {
+          "name": "Get Task Detail",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/workers/maintenance/{{recordId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api","workers","maintenance","{{recordId}}"]
+            },
+            "description": "Full detail of one maintenance record.\nSet {{recordId}} to the id from the list response."
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Maintenance — Status Updates",
+      "item": [
+        {
+          "name": "Start Work (in_progress)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"in_progress\",\n  \"latitude\": 26.2389,\n  \"longitude\": 73.0243,\n  \"accuracy\": 10,\n  \"notes\": \"Starting the service. Equipment looks fine.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/workers/maintenance/{{recordId}}/update-status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api","workers","maintenance","{{recordId}}","update-status"]
+            },
+            "description": "Call this when worker physically starts the job.\n\n- latitude/longitude: worker's current GPS (used to verify they're at the project site)\n- If project has GPS, response includes locationVerification {isWithinRadius, distance}\n- Sets startDate on the record"
+          }
+        },
+        {
+          "name": "Complete Work",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"completed\",\n  \"latitude\": 26.2389,\n  \"longitude\": 73.0243,\n  \"accuracy\": 10,\n  \"notes\": \"Service completed successfully.\",\n  \"completionNotes\": \"Replaced filters, cleaned coils, checked refrigerant pressure.\",\n  \"actualDuration\": 90,\n  \"cost\": 1500,\n  \"partsUsed\": [\n    { \"name\": \"Air Filter\", \"qty\": 2, \"unitPrice\": 250 },\n    { \"name\": \"Refrigerant Gas\", \"qty\": 1, \"unitPrice\": 800 }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/workers/maintenance/{{recordId}}/update-status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api","workers","maintenance","{{recordId}}","update-status"]
+            },
+            "description": "Call this when worker finishes the job.\n\nFields:\n- actualDuration: minutes taken\n- cost: total service cost in rupees\n- partsUsed: array of parts consumed\n- completionNotes: what was done\n\nSide effects:\n- Sets completedDate\n- Notifies admin users via push notification\n- If linked to AMC quarter → auto-marks that quarter as 'done'"
+          }
+        },
+        {
+          "name": "Complete Work (minimal — no GPS, no parts)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"completed\",\n  \"completionNotes\": \"Job done.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/workers/maintenance/{{recordId}}/update-status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api","workers","maintenance","{{recordId}}","update-status"]
+            }
+          }
+        },
+        {
+          "name": "Reschedule (back to scheduled)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"scheduled\",\n  \"notes\": \"Customer not available, rescheduled.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/workers/maintenance/{{recordId}}/update-status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api","workers","maintenance","{{recordId}}","update-status"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Maintenance — Photos",
+      "item": [
+        {
+          "name": "Upload Before Photo",
+          "request": {
+            "method": "POST",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": "", "description": "Select an image file (max 10MB)" },
+                { "key": "type", "value": "before", "type": "text", "description": "Must be 'before' or 'after'" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/workers/maintenance/{{recordId}}/images",
+              "host": ["{{baseUrl}}"],
+              "path": ["api","workers","maintenance","{{recordId}}","images"]
+            },
+            "description": "Upload a photo taken BEFORE starting the service.\nFile is saved to /public/uploads/maintenance/{recordId}/before/"
+          }
+        },
+        {
+          "name": "Upload After Photo",
+          "request": {
+            "method": "POST",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": "", "description": "Select an image file (max 10MB)" },
+                { "key": "type", "value": "after", "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/workers/maintenance/{{recordId}}/images",
+              "host": ["{{baseUrl}}"],
+              "path": ["api","workers","maintenance","{{recordId}}","images"]
+            },
+            "description": "Upload a photo taken AFTER completing the service."
+          }
+        },
+        {
+          "name": "Remove a Photo",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"before\",\n  \"filename\": \"1748000000000_photo.jpg\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/workers/maintenance/{{recordId}}/images/remove",
+              "host": ["{{baseUrl}}"],
+              "path": ["api","workers","maintenance","{{recordId}}","images","remove"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Maintenance — Checklist",
+      "item": [
+        {
+          "name": "Get Checklist",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/workers/maintenance/{{recordId}}/checklist",
+              "host": ["{{baseUrl}}"],
+              "path": ["api","workers","maintenance","{{recordId}}","checklist"]
+            },
+            "description": "Get the task checklist for this maintenance record (from the linked MaintenanceTemplate)."
+          }
+        },
+        {
+          "name": "Update Checklist Item",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"taskIndex\": 0,\n  \"completed\": true,\n  \"notes\": \"Filter cleaned and replaced.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/workers/maintenance/{{recordId}}/checklist",
+              "host": ["{{baseUrl}}"],
+              "path": ["api","workers","maintenance","{{recordId}}","checklist"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. AMC (Annual Maintenance Contract)",
+      "item": [
+        {
+          "name": "Get My AMC Quarters",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/workers/amc",
+              "host": ["{{baseUrl}}"],
+              "path": ["api","workers","amc"]
+            },
+            "description": "Returns all AMC quarters assigned to this worker.\n\nEach item has:\n- amcId, quarter (q1/q2/q3/q4)\n- servicingDate, status, isOverdue, isDone\n- projectLatitude/projectLongitude for GPS check\n\nSorted: overdue → pending → done"
+          }
+        },
+        {
+          "name": "Start AMC Quarter Service",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quarter\": \"q1\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/workers/amc/{{amcId}}/start-quarter",
+              "host": ["{{baseUrl}}"],
+              "path": ["api","workers","amc","{{amcId}}","start-quarter"]
+            },
+            "description": "Creates (or returns existing) a MaintenanceRecord linked to this AMC quarter.\n\nResponse:\n  { maintenanceRecordId: \"...\", created: true/false }\n\nAfter this, use the maintenanceRecordId with the normal Maintenance APIs (update-status, images, checklist).\n\nWhen that maintenance record is marked 'completed' → AMC quarter auto-marks as 'done'.\n\nquarter must be one of: q1 | q2 | q3 | q4"
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Location & Check-In",
+      "item": [
+        {
+          "name": "Verify Location (project check-in)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"latitude\": 26.2389,\n  \"longitude\": 73.0243,\n  \"projectId\": \"PROJECT_ID_HERE\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/workers/location/verify",
+              "host": ["{{baseUrl}}"],
+              "path": ["api","workers","location","verify"]
+            },
+            "description": "Check if worker is within the project's GPS radius.\nReturns: { isWithinRadius, distance, radius, message }"
+          }
+        },
+        {
+          "name": "Track Worker Location",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"latitude\": 26.2389,\n  \"longitude\": 73.0243,\n  \"accuracy\": 10,\n  \"projectId\": \"PROJECT_ID_HERE\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/workers/location/track",
+              "host": ["{{baseUrl}}"],
+              "path": ["api","workers","location","track"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

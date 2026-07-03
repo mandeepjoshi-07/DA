@@ -1,0 +1,5 @@
+export { DashboardHeader } from './dashboard-header'
+export { StatsCard } from './stats-card'
+export { ProjectsList } from './projects-list'
+export { LowStockAlerts } from './low-stock-alerts'
+export { QuickActions } from './quick-actions'

@@ -1,0 +1,129 @@
+EMAIL VERIFICATION & ONBOARDING REMINDER – FLOW & TESTING GUIDE
+==============================================================
+
+STATUS: VERIFIED ✅
+The code logic in `lib/cron/reminder-emails.cron.js` matches the flow described below.
+
+===========================================================
+PART 1: FLOW EXPLANATION (LOGIC)
+===========================================================
+
+PURPOSE
+-------
+To send automated reminders when:
+1. A user signs up but doesn't verify email.
+2. A user verifies email but doesn't complete onboarding.
+
+-----------------------------------------------------------
+STEP 1: USER SIGNUP
+-----------------------------------------------------------
+1. User signs up on website.
+2. Database: `emailVerified = false`, `onboardingCompleted = false`.
+3. System sends "Verify Email" link immediately (via API, not Cron).
+
+-----------------------------------------------------------
+STEP 2: EMAIL VERIFICATION REMINDERS (If not verified)
+-----------------------------------------------------------
+CRON CHECK: Runs every 1 minute (Testing) / 15 minutes (Production).
+*Code Config:* `REMINDER_CONFIG.CRON_SCHEDULES.EMAIL_VERIFICATION`
+
+Timeline:
+1. First Reminder:
+   - Testing: 1 minute after signup
+   - Production: 15 minutes after signup
+   - Condition: User hasn't verified yet.
+
+2. Second Reminder:
+   - 1 Day after signup.
+
+3. Third Reminder:
+   - 7 Days after signup.
+
+4. Weekly Reminder:
+   - Every 7 days after the 3rd reminder.
+
+*Stop Condition:* Stops automatically when `emailVerified` becomes true.
+
+-----------------------------------------------------------
+STEP 3: ONBOARDING REMINDERS (If verified but incomplete)
+-----------------------------------------------------------
+CRON CHECK: Runs every 6 hours.
+*Code Config:* `REMINDER_CONFIG.CRON_SCHEDULES.ONBOARDING`
+
+Timeline (Starts AFTER email is verified):
+1. First Reminder: 1 Day after verification.
+2. Second Reminder: 3 Days after verification.
+3. Third Reminder: 7 Days after verification.
+4. Weekly Reminder: Every 7 days thereafter.
+
+*Stop Condition:* Stops automatically when `onboardingCompleted` becomes true.
+
+===========================================================
+PART 2: HOW TO TEST (STEP-BY-STEP)
+===========================================================
+
+Prerequisites:
+- Ensure `server.js` is running (`node server.js` or `npm start`).
+- Ensure you see "[CRON] Email verification reminder job started" in console.
+
+-----------------------------------------------------------
+TEST CASE A: TEST EMAIL VERIFICATION REMINDER (1 Minute)
+-----------------------------------------------------------
+Since we set the first reminder to 1 minute for testing:
+
+1. Create a NEW User (Signup):
+   - Go to signup page.
+   - Enter details and signup.
+   - DO NOT CLICK the verification link in your email.
+
+2. Wait for 1-2 Minutes:
+   - Keep the server console open.
+   - The cron runs every minute.
+
+3. Check Console Logs:
+   - You should see: `[CRON] Running email verification reminder job...`
+   - Then: `[CRON] Email verification reminder (first) sent to your-email@example.com`
+
+4. Verify Email Received:
+   - Check your inbox. You should have the "Verify Your Email" reminder.
+
+-----------------------------------------------------------
+TEST CASE B: MANUAL TIME MANIPULATION (For DB Experts)
+-----------------------------------------------------------
+If you don't want to wait or want to test 2nd/3rd reminders:
+
+1. Open Database (Prisma Studio or SQL):
+   - Find your user record.
+
+2. To Test "Second Reminder" (1 Day):
+   - Update `createdAt` to 1 DAY + 1 HOUR ago.
+   - Set `emailVerificationRemindersSent` = 1.
+   - Wait for Cron to run. It should send the "second" reminder.
+
+-----------------------------------------------------------
+PART 3: COMMON ISSUES & FIXES
+-----------------------------------------------------------
+
+1. "I signed up 10 minutes ago, but didn't get the 1-minute reminder"
+   - Reason: The code checks a specific window (e.g., between 1st and 2nd minute). If you miss that window (server was off), it won't send the "First" reminder anymore, it will wait for the "Second" (1 day).
+   - Fix: Create a FRESH user while server is running.
+
+2. "Cron job not running"
+   - Check `server.js` logs on startup.
+   - Ensure `reminder-emails.cron.js` is in the correct folder on the server.
+
+3. "Unauthorized" error
+   - We disabled auth for the test API, but the real Cron job (in `server.js`) calls the DB directly, so it never has "Unauthorized" issues. It bypasses API completely.
+
+===========================================================
+PRODUCTION DEPLOYMENT CHECKLIST
+===========================================================
+Before going live, update `lib/cron/reminder-emails.cron.js`:
+
+1. Update Schedule:
+   Change `EMAIL_VERIFICATION: '*/1 * * * *'` 
+   To     `EMAIL_VERIFICATION: '*/15 * * * *'`
+
+2. Update Reminder Time:
+   Change `FIRST_REMINDER_MINUTES: 1`
+   To     `FIRST_REMINDER_MINUTES: 15`

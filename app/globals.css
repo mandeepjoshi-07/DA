@@ -1,0 +1,566 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Fix reCAPTCHA challenge popup being blocked by Radix UI Dialog */
+/* Radix sets body[data-scroll-locked] pointer-events:none — override for recaptcha */
+body[data-scroll-locked] iframe[src*="recaptcha"],
+body[data-scroll-locked] iframe[title*="recaptcha"],
+body[data-scroll-locked] iframe[title*="reCAPTCHA"] {
+  pointer-events: auto !important;
+}
+/* reCAPTCHA challenge overlay container */
+body > div[style*="z-index: 2000000000"],
+body > div[style*="z-index:2000000000"] {
+  pointer-events: auto !important;
+}
+.grecaptcha-badge { z-index: 9999999 !important; }
+
+/* CKEditor 5 Styles - loaded dynamically in component */
+
+/* Hide scrollbar but keep scroll functionality */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+@layer utilities {
+  .line-clamp-1 {
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+  }
+
+  .line-clamp-2 {
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .line-clamp-3 {
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  /* Always visible scrollbar for ScrollArea */
+  .scrollbar-always-visible [data-radix-scroll-area-scrollbar] {
+    opacity: 1 !important;
+  }
+
+  .scrollbar-always-visible [data-radix-scroll-area-scrollbar]:hover {
+    opacity: 1 !important;
+  }
+}
+
+/* Sticky header styles */
+@layer components {
+  .sticky-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background-color: hsl(var(--background));
+    border-bottom: 1px solid hsl(var(--border));
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+  }
+
+  /* Ensure body has proper spacing for sticky header */
+  body {
+    scroll-padding-top: 80px;
+    /* Adjust based on header height */
+  }
+}
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 3.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 3.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 3.9%;
+    --primary: 207 100% 46%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 96.1%;
+    --secondary-foreground: 0 0% 9%;
+    --muted: 0 0% 96.1%;
+    --muted-foreground: 0 0% 45.1%;
+    --accent: 0 0% 96.1%;
+    --accent-foreground: 0 0% 9%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 89.8%;
+    --input: 0 0% 89.8%;
+    --ring: 207 100% 46%;
+    --chart-1: 12 76% 61%;
+    --chart-2: 173 58% 39%;
+    --chart-3: 197 37% 24%;
+    --chart-4: 43 74% 66%;
+    --chart-5: 27 87% 67%;
+    --radius: 0.5rem;
+    --sidebar-background: 222 47% 11%;
+    --sidebar-foreground: 215 20% 65%;
+    --sidebar-primary: 207 100% 46%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 217 33% 17%;
+    --sidebar-accent-foreground: 210 40% 96%;
+    --sidebar-border: 217 33% 17%;
+    --sidebar-ring: 207 100% 46%;
+  }
+
+  .dark {
+    /* Uniform slate dark theme — page and cards share the same base tone.
+       Cards are defined by borders + subtle elevation, not by bg contrast.
+       This prevents the "black hole" look where cards appear pitch black
+       against a grey page. */
+    --background: 220 14% 14%;           /* page bg — dark slate, soft warm */
+    --foreground: 210 20% 96%;
+    --card: 220 14% 16%;                 /* near-identical to page, ~2pp lift */
+    --card-foreground: 210 20% 96%;
+    --popover: 220 14% 16%;
+    --popover-foreground: 210 20% 96%;
+    --primary: 207 100% 46%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 12% 22%;
+    --secondary-foreground: 210 20% 96%;
+    --muted: 220 12% 19%;
+    --muted-foreground: 215 16% 72%;
+    --accent: 220 12% 22%;
+    --accent-foreground: 210 20% 96%;
+    --destructive: 0 72% 55%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 10% 26%;               /* the main definer of cards */
+    --input: 220 10% 24%;
+    --ring: 207 100% 46%;
+    --chart-1: 217 91% 65%;
+    --chart-2: 160 64% 50%;
+    --chart-3: 38 92% 60%;
+    --chart-4: 280 75% 65%;
+    --chart-5: 340 82% 60%;
+    --sidebar-background: 222 47% 11%;
+    --sidebar-foreground: 215 20% 65%;
+    --sidebar-primary: 207 100% 46%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 217 33% 17%;
+    --sidebar-accent-foreground: 210 40% 96%;
+    --sidebar-border: 217 33% 17%;
+    --sidebar-ring: 207 100% 46%;
+  }
+}
+
+/* Thin sidebar nav scrollbar */
+[data-sidebar="content"] {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--sidebar-accent)) transparent;
+}
+[data-sidebar="content"]::-webkit-scrollbar {
+  width: 4px;
+}
+[data-sidebar="content"]::-webkit-scrollbar-thumb {
+  background-color: hsl(var(--sidebar-accent));
+  border-radius: 4px;
+}
+[data-sidebar="content"]::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Active sidebar nav item — solid blue like the mockup, distinct from hover (sidebar-accent). */
+[data-sidebar="menu-button"][data-active="true"] {
+  background-color: #0081e9 !important;
+  color: #ffffff !important;
+}
+
+/* Force the page background to use the dark token whenever .dark is on.
+   Some wrappers in legacy code use literal light backgrounds; this guarantees
+   that any "show-through" between elements is dark, not white. */
+html.dark,
+html.dark body,
+html.dark #__next {
+  background-color: hsl(var(--background)) !important;
+  color: hsl(var(--foreground));
+}
+
+/* Dark-mode patches for literal Tailwind colors used by legacy components.
+   Using !important to defeat any later utility-class cascade. */
+.dark .bg-white {
+  background-color: hsl(var(--card)) !important;
+  color: hsl(var(--card-foreground));
+}
+.dark .bg-gray-50,
+.dark .bg-slate-50,
+.dark .bg-zinc-50,
+.dark .bg-neutral-50 {
+  background-color: hsl(var(--background)) !important;
+  color: hsl(var(--foreground));
+}
+.dark .bg-gray-100,
+.dark .bg-slate-100 {
+  background-color: hsl(var(--muted));
+  color: hsl(var(--muted-foreground));
+}
+.dark .hover\:bg-gray-50:hover,
+.dark .hover\:bg-slate-50:hover {
+  background-color: hsl(var(--accent));
+}
+.dark .hover\:bg-gray-100:hover,
+.dark .hover\:bg-slate-100:hover {
+  background-color: hsl(var(--accent));
+  color: hsl(var(--accent-foreground));
+}
+.dark .bg-blue-50,
+.dark .bg-indigo-50 {
+  background-color: hsl(var(--accent)) !important;
+  color: hsl(var(--accent-foreground));
+}
+.dark .text-blue-600,
+.dark .text-blue-700,
+.dark .text-indigo-600,
+.dark .text-indigo-700 {
+  color: hsl(var(--primary));
+}
+.dark .border-gray-100,
+.dark .border-gray-200,
+.dark .border-gray-300,
+.dark .border-slate-100,
+.dark .border-slate-200 {
+  border-color: hsl(var(--border));
+}
+.dark .text-gray-700,
+.dark .text-gray-800,
+.dark .text-gray-900,
+.dark .text-slate-700,
+.dark .text-slate-800,
+.dark .text-slate-900 {
+  color: hsl(var(--foreground));
+}
+.dark .text-gray-400,
+.dark .text-gray-500,
+.dark .text-gray-600,
+.dark .text-slate-400,
+.dark .text-slate-500,
+.dark .text-slate-600 {
+  color: hsl(var(--muted-foreground));
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+select option {
+  padding: 10px;
+  background-color: hsl(var(--popover));
+  color: hsl(var(--popover-foreground));
+}
+
+select option:checked {
+  background-color: hsl(var(--accent));
+  color: hsl(var(--accent-foreground));
+}
+
+.animate-air-flow {
+  animation: air-flow 3s ease-in-out infinite;
+}
+
+.animate-fade-in {
+  animation: fade-in 0.5s ease-out forwards;
+}
+
+.animate-slide-in {
+  animation: slide-in 0.4s ease-out forwards;
+}
+
+.fav_Logo {
+  height: 22px;
+}
+
+.main_Logo {
+  height: 42px;
+}
+
+.main_Big_Logo {
+  height: 65px;
+}
+
+.main_Logo_footer {
+  height: 55px;
+}
+
+img.main_Logo_footer {
+  filter: brightness(0) invert(1);
+}
+
+.scrollbar-thin {
+  scrollbar-width: thin;
+  /* Firefox */
+  scrollbar-color: hsl(var(--muted-foreground)) hsl(var(--muted));
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+  /* Chrome, Safari */
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground));
+  border-radius: 4px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: hsl(var(--muted));
+}
+
+body {
+  overflow-x: hidden;
+}
+
+.inline-flex {
+  white-space: nowrap;
+}
+
+.lucide-triangle-alert {
+  color: hsl(56.49deg 100% 41.42%) !important;
+}
+
+/* Hide scrollbar buttons (up/down arrows) globally */
+::-webkit-scrollbar-button {
+  display: none !important;
+  height: 0 !important;
+  width: 0 !important;
+}
+
+/* No scrollbar utility class - hides scrollbar completely but keeps functionality */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  /* IE and Edge */
+  scrollbar-width: none;
+  /* Firefox */
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+  /* Chrome, Safari and Opera */
+}
+
+/* Hide scrollbar but keep functionality - for all scrollable elements */
+/* .hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+html,
+body {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+div[class*="overflow"],
+div[class*="scroll"],
+.overflow-x-auto,
+.overflow-y-auto,
+.overflow-auto {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+div[class*="overflow"]::-webkit-scrollbar,
+div[class*="scroll"]::-webkit-scrollbar,
+.overflow-x-auto::-webkit-scrollbar,
+.overflow-y-auto::-webkit-scrollbar,
+.overflow-auto::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+} */
+
+/* Hide scrollbar buttons for elements with overflow */
+*::-webkit-scrollbar-button {
+  display: none !important;
+  height: 0 !important;
+  width: 0 !important;
+}
+
+/* html {
+  scrollbar-gutter: stable!important;          
+} */
+
+.bg-grid-pattern {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.15) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.15) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* CKEditor 5 Content Styles - Headings
+   Following CKEditor 5 documentation: https://ckeditor.com/docs/ckeditor5/latest/features/headings.html
+   These styles override Tailwind's preflight reset to ensure headings display correctly
+   both in the editor (editing mode) and in rendered output
+   IMPORTANT: Keep these at the end to ensure they override all other styles */
+.ck-content h1,
+.ck.ck-content h1,
+.ck-editor__editable h1,
+.ck.ck-editor__editable h1,
+.ck-editor__editable_inline h1,
+.ck.ck-editor__editable_inline h1 {
+  font-size: 2em !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  margin: 0.67em 0 !important;
+  display: block !important;
+}
+
+.ck-content h2,
+.ck.ck-content h2,
+.ck-editor__editable h2,
+.ck.ck-editor__editable h2,
+.ck-editor__editable_inline h2,
+.ck.ck-editor__editable_inline h2 {
+  font-size: 1.5em !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  margin: 0.75em 0 !important;
+  display: block !important;
+}
+
+.ck-content h3,
+.ck.ck-content h3,
+.ck-editor__editable h3,
+.ck.ck-editor__editable h3,
+.ck-editor__editable_inline h3,
+.ck.ck-editor__editable_inline h3 {
+  font-size: 1.25em !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+  margin: 0.85em 0 !important;
+  display: block !important;
+}
+
+.ck-content h4,
+.ck.ck-content h4,
+.ck-editor__editable h4,
+.ck.ck-editor__editable h4,
+.ck-editor__editable_inline h4,
+.ck.ck-editor__editable_inline h4 {
+  font-size: 1.125em !important;
+  font-weight: 700 !important;
+  line-height: 1.4 !important;
+  margin: 0.95em 0 !important;
+  display: block !important;
+}
+
+.ck-content h5,
+.ck.ck-content h5,
+.ck-editor__editable h5,
+.ck.ck-editor__editable h5,
+.ck-editor__editable_inline h5,
+.ck.ck-editor__editable_inline h5 {
+  font-size: 1em !important;
+  font-weight: 700 !important;
+  line-height: 1.45 !important;
+  margin: 1em 0 !important;
+  display: block !important;
+}
+
+.ck-content h6,
+.ck.ck-content h6,
+.ck-editor__editable h6,
+.ck.ck-editor__editable h6,
+.ck-editor__editable_inline h6,
+.ck.ck-editor__editable_inline h6 {
+  font-size: 0.875em !important;
+  font-weight: 700 !important;
+  line-height: 1.5 !important;
+  margin: 1.1em 0 !important;
+  display: block !important;
+}
+
+/* CKEditor rendered content — dark mode text overrides */
+.dark .ck-content *,
+.dark .ck-content *::before,
+.dark .ck-content *::after,
+.dark .ck-content li::marker {
+  color: hsl(var(--foreground)) !important;
+}
+
+.dark .ck-content a,
+.dark .ck-content a *,
+.dark .ck-content a strong,
+.dark .ck-content a span {
+  color: hsl(var(--primary)) !important;
+}
+
+/* Strip inline background-color from CKEditor callout/highlight boxes */
+.dark .ck-content *[style*="background"] {
+  background-color: hsl(var(--muted)) !important;
+}
+
+.dark .ck-content table,
+.dark .ck-content th,
+.dark .ck-content td {
+  border-color: hsl(var(--border)) !important;
+  background-color: transparent !important;
+}
+
+.dark .ck-content blockquote {
+  border-left-color: hsl(var(--border)) !important;
+  background-color: hsl(var(--muted)) !important;
+}
+
+.scrollbar-show {
+  overflow: auto;
+  padding-right: 5px;
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--muted-foreground)) hsl(var(--muted));
+}
+
+.scrollbar-show::-webkit-scrollbar {
+  width: 2px;
+}
+
+.scrollbar-show::-webkit-scrollbar-track {
+  background: hsl(var(--muted));
+}
+
+.scrollbar-show::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground));
+  border-radius: 4px;
+}
+
+.scrollbar-show::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--foreground));
+}

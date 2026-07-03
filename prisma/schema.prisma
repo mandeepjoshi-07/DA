@@ -1,0 +1,2869 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Company {
+  id                       String                    @id @default(cuid())
+  name                     String
+  email                    String                    @unique
+  phone                    String?
+  address                  String?
+  city                     String?
+  state                    String?
+  zipCode                  String?
+  website                  String?
+  logoUrl                  String?
+  subscriptionPlan         String                    @default("Free")
+  planId                   String? // Reference to Plan.id
+  billingCycle             String                    @default("Monthly")
+  status                   String                    @default("Active")
+  onboardingCompleted      Boolean                   @default(false)
+  timezone                 String?                   @default("America/New_York")
+  dateFormat               String?                   @default("MM/DD/YYYY")
+  currency                 String?                   @default("USD")
+  language                 String?                   @default("en")
+  unitSystem               String?                   @default("Imperial")
+  taxCountry               String?
+  taxState                 String?
+  isVatRegistered          Boolean                   @default(false)
+  taxRegistrationNumber    String?
+  taxRateDefault           Decimal?                  @db.Decimal(5, 2)
+  taxType                  String?
+  taxCurrency              String?
+  invoiceNote              String?                   @db.Text
+  quotationTerms           String?                   @db.Text
+  userLimit                Int?                      // Per-tenant user cap set by super admin (overrides plan default)
+  nextBillingDate          DateTime?                 // Super admin override for next billing date
+  // Free trial fields for Basic Plan
+  trialStartDate           DateTime? // When the free trial started
+  trialEndDate             DateTime? // When the free trial ends
+  isFreeTrial              Boolean                   @default(false) // Whether company is in free trial
+  createdAt                DateTime                  @default(now())
+  updatedAt                DateTime                  @updatedAt
+  activityLogs             ActivityLog[]
+  currencySettings         CompanyCurrencySettings?
+  couponUsages             CouponUsage[]
+  ductProjects             DuctProject[]
+  enquiries                Enquiry[]
+  feedback                 Feedback[]
+  hvacCalculations         HvacCalculation[]
+  inventoryItems           InventoryItem[]
+  inventory                Inventory[]
+  invoices                 Invoice[]
+  maintenanceRecords       MaintenanceRecord[]
+  maintenanceTemplates     MaintenanceTemplate[]
+  itemMaintenances         ItemMaintenance[]
+  notifications            Notification[]
+  payments                 Payment[]
+  poPayments               PoPayment[]
+  projectFiles             ProjectFile[]
+  projectInventoryItems    ProjectInventoryItem[]
+  projects                 Project[]
+  purchaseOrders           PurchaseOrder[]
+  subscriptionPayments     SubscriptionPayment[]
+  suppliers                Supplier[]
+  supportTickets           SupportTicket[]
+  users                    User[]
+  workSessions             WorkSession[]
+  userWorkSessions         UserWorkSession[]
+  workflowStageAssignments WorkflowStageAssignment[]
+  workflowStages           WorkflowStage[]
+  workflowTasks            WorkflowTask[]
+  locationLogs             LocationLog[]
+  paymentTracking          PaymentTracking[]
+  clients                  Client[]
+  procurementTemplates     ProcurementTemplate[]
+  procurements             Procurement[]
+  procurementItems         ProcurementItem[]
+  stockOuts                StockOut[]
+  stockOutItems            StockOutItem[]
+  stockOutReceipts         StockOutReceipt[]
+  amcs                     Amc[]
+  stockReturns             StockReturn[]
+  stockReturnItems         StockReturnItem[]
+  accountGroups            AccountGroup[]
+  accountHeads             AccountHead[]
+  ledgers                  Ledger[]
+  vouchers                 Voucher[]
+  financialYears           FinancialYear[]
+  tallyConnections         TallyConnection[]
+  tallySyncs               TallySync[]
+  tallyMappings            TallyMapping[]
+  bankAccounts             BankAccount[]
+  bankTransactions         BankTransaction[]
+  bankReconciliations      BankReconciliation[]
+  costCenters              CostCenter[]
+  statutoryMasters         StatutoryMaster[]
+  statutoryDetails         CompanyStatutoryDetails?
+  payrollVoucherTypes      PayrollVoucherType[]
+  plan                     Plan?                     @relation(fields: [planId], references: [id])
+  quotations               Quotation[]
+  machineContracts         MachineContract[]        @relation("MachineContractCompany")
+  machineServiceEntries    MachineServiceEntry[]    @relation("MachineServiceEntryCompany")
+  machineAssignments       MachineAssignment[]      @relation("MachineAssignmentCompany")
+  machineBreakdowns        MachineBreakdown[]       @relation("MachineBreakdownCompany")
+  maintenanceHistories     MaintenanceHistory[]
+  amcHistories             AmcHistory[]
+  paymentTerms             PaymentTerm[]
+  taxSlabs                 TaxSlab[]
+
+  // Onboarding Reminder Fields
+  onboardingRemindersSent      Int       @default(0)
+  lastOnboardingReminderSentAt DateTime?
+
+  // HRMS Relations
+  leaveTypes    LeaveType[]
+  hrmsRoles     HrmsRole[]
+  invoiceDocs   InvoiceDocument[]
+
+  // HVAC Calculator default factors
+  hvacGlassFactor          Decimal? @db.Decimal(5, 2)
+  hvacWallFactor           Decimal? @db.Decimal(5, 2)
+  hvacRoofFactor           Decimal? @db.Decimal(5, 2)
+  hvacPartitionFactor      Decimal? @db.Decimal(5, 2)
+  hvacGlassPartitionFactor Decimal? @db.Decimal(5, 2)
+  hvacAdpSelected          Decimal? @db.Decimal(5, 2)
+  hvacAdpIndicated         Decimal? @db.Decimal(5, 2)
+
+  // Work Stage Permissions
+  // true = create workflow stages when a project is created (default)
+  // false = skip stage creation entirely (only changeable when company has 0 projects)
+  workStagesEnabled          Boolean @default(true)
+  // true = use allowedWorkStages list to filter which stages are created
+  // false = create all 13 predefined stages (default behaviour, backward-compatible)
+  workStagePermissionEnabled Boolean @default(false)
+  // JSON array of stage names that are allowed, e.g. ["Diagram","Site Survey"]
+  // null / empty = all stages (only relevant when workStagePermissionEnabled = true)
+  allowedWorkStages          Json?
+
+  @@map("companies")
+}
+
+model User {
+  id                          String                    @id @default(cuid())
+  email                       String                    @unique
+  password                    String
+  phone                       String?
+  department                  String?
+  role                        String                    @default("user")
+  permissions                 Json? // Array of FeatureModule enum values
+  companyId                   String?
+  createdAt                   DateTime                  @default(now())
+  firstName                   String
+  isActive                    Boolean                   @default(true)
+  lastLogin                   DateTime?
+  lastName                    String
+  updatedAt                   DateTime                  @updatedAt
+  fcmToken                    String?
+  emailVerified               Boolean                   @default(false)
+  emailVerifiedAt             DateTime?
+  activityLogs                ActivityLog[]
+  couponUsages                CouponUsage[]
+  createdCoupons              Coupon[]
+  createdDuctProjects         DuctProject[]             @relation("DuctProjectCreator")
+  enquiriesAssigned           Enquiry[]                 @relation("EnquiryAssignee")
+  enquiriesCreated            Enquiry[]                 @relation("EnquiryCreator")
+  feedback                    Feedback[]
+  hvacCalculations            HvacCalculation[]
+  createdInvoices             Invoice[]                 @relation("InvoiceCreator")
+  assignedMaintenanceRecords  MaintenanceRecord[]       @relation("MaintenanceAssignee")
+  createdMaintenanceRecords   MaintenanceRecord[]       @relation("MaintenanceCreator")
+  createdMaintenanceTemplates MaintenanceTemplate[]     @relation("MaintenanceTemplateCreator")
+  notifications               Notification[]
+  passwordResetTokens         PasswordResetToken[]
+  emailVerificationTokens     EmailVerificationToken[]
+  projectFiles                ProjectFile[]             @relation("ProjectFileUploader")
+  projectInventoryItems       ProjectInventoryItem[]    @relation("ProjectInventoryAdder")
+  createdProjects             Project[]                 @relation("ProjectCreator")
+  managedProjects             Project[]                 @relation("ProjectManager")
+  createdPurchaseOrders       PurchaseOrder[]           @relation("PurchaseOrderCreator")
+  supportTicketResponses      SupportTicketResponse[]
+  supportTickets              SupportTicket[]
+  assignedTasks               Task[]                    @relation("AssignedUser")
+  userActivityLogs            UserActivityLog[]
+  userNotificationSettings    UserNotificationSettings?
+  userSecuritySettings        UserSecuritySettings?
+  company                     Company?                  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  WorkLog                     WorkLog[]
+  workSessions                WorkSession[]
+  userWorkSessions            UserWorkSession[]
+  assignedWorkflowStages      WorkflowStageAssignment[] @relation("WorkflowStageAssignment")
+  createdWorkflowStages       WorkflowStage[]           @relation("WorkflowStageCreator")
+  assignedWorkflowTasks       WorkflowTask[]            @relation("WorkflowTaskAssignee")
+  createdWorkflowTasks        WorkflowTask[]            @relation("WorkflowTaskCreator")
+  locationLogs                LocationLog[]
+  paymentTracking             PaymentTracking[]
+  createdClients              Client[]                  @relation("ClientCreator")
+  updatedClients              Client[]                  @relation("ClientUpdater")
+  createdProcurementTemplates ProcurementTemplate[]     @relation("ProcurementTemplateCreator")
+  createdProcurements         Procurement[]             @relation("ProcurementCreator")
+  issuedStockOuts             StockOut[]                @relation("StockOutIssuer")
+  assignedStockOuts           StockOut[]                @relation("StockOutAssignee")
+  uploadedStockOutReceipts    StockOutReceipt[]         @relation("StockOutReceiptUploader")
+  returnedStockReturns        StockReturn[]             @relation("StockReturnIssuer")
+  createdVouchers             Voucher[]                 @relation("VoucherCreator")
+  approvedVouchers            Voucher[]                 @relation("VoucherApprover")
+  reconciliations             BankReconciliation[]      @relation("ReconciliationCreator")
+  quotationsCreated           Quotation[]               @relation("QuotationCreator")
+
+  // Email Verification Reminder Fields
+  emailVerificationRemindersSent      Int       @default(0)
+  lastEmailVerificationReminderSentAt DateTime?
+
+  // HRMS Fields (all optional — backward compatible, existing data unaffected)
+  employeeId       String?
+  designation      String?
+  dateOfJoining    DateTime?
+  dateOfBirth      DateTime?
+  gender           String?
+  employeeAddress  String?   @db.Text
+  emergencyContact Json?
+  employeeStatus   String?   @default("active")
+  bankDetails      Json?
+  documents        Json?
+  roles            Json?
+  shiftStart       String?
+  shiftEnd         String?
+  managerId        String?
+  officeLatitude   Decimal?  @db.Decimal(10, 8)
+  officeLongitude  Decimal?  @db.Decimal(11, 8)
+  officeRadius     Int?      @default(100)
+
+  // HRMS Relations
+  leaveBalances     LeaveBalance[]
+  leaveApplications LeaveApplication[]  @relation("LeaveApplicant")
+  approvedLeaves    LeaveApplication[]  @relation("LeaveApprover")
+  salaryStructures  SalaryStructure[]
+  payslips          Payslip[]           @relation("PayslipEmployee")
+  attendance        Attendance[]        @relation("AttendanceUser")
+  invoiceDocs       InvoiceDocument[]
+
+  // Maintenance Flow Relations
+  createdMachineContracts  MachineContract[]     @relation("MachineContractCreator")
+  machineServiceAsTech     MachineServiceEntry[] @relation("MachineServiceTechnician")
+  createdMachineServices   MachineServiceEntry[] @relation("MachineServiceCreator")
+  machineAssignmentsAsTech MachineAssignment[]   @relation("MachineAssignmentTechnician")
+  machineAssignmentsBy     MachineAssignment[]   @relation("MachineAssignmentAssigner")
+  reportedBreakdowns       MachineBreakdown[]    @relation("MachineBreakdownReporter")
+  maintenanceHistories     MaintenanceHistory[]
+  amcHistories             AmcHistory[]
+
+  @@index([companyId], map: "users_companyId_fkey")
+  @@map("users")
+}
+
+model UserNotificationSettings {
+  id                 String   @id @default(cuid())
+  userId             String   @unique
+  emailNotifications Boolean  @default(true)
+  smsNotifications   Boolean  @default(false)
+  projectUpdates     Boolean  @default(true)
+  invoiceReminders   Boolean  @default(true)
+  maintenanceAlerts  Boolean  @default(true)
+  systemUpdates      Boolean  @default(false)
+  marketingEmails    Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_notification_settings")
+}
+
+model UserSecuritySettings {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  twoFactorEnabled  Boolean  @default(false)
+  sessionTimeout    Int      @default(30)
+  loginAlerts       Boolean  @default(true)
+  darkMode          Boolean  @default(false)
+  pushNotifications Boolean  @default(true)
+  locationServices  Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  allowedIPs        String?
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_security_settings")
+}
+
+model CompanyCurrencySettings {
+  id                String   @id @default(cuid())
+  companyId         String   @unique
+  currency          String   @default("INR")
+  currencySymbol    String   @default("₹")
+  currencyName      String   @default("Indian Rupee")
+  decimalPlaces     Int      @default(2)
+  thousandSeparator String   @default(",")
+  decimalSeparator  String   @default(".")
+  symbolPosition    String   @default("before")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  company           Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@map("company_currency_settings")
+}
+
+model UserActivityLog {
+  id          String   @id @default(cuid())
+  userId      String
+  action      String
+  description String?
+  ipAddress   String?
+  userAgent   String?
+  metadata    String?  @db.LongText
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("user_activity_logs")
+}
+
+model PasswordResetToken {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  email     String   @unique
+  otp       String
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([email])
+  @@index([otp])
+  @@index([expiresAt])
+  @@index([userId], map: "password_reset_tokens_userId_fkey")
+  @@map("password_reset_tokens")
+}
+
+model LeadOTP {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  otp       String
+  expiresAt DateTime
+  verified  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([email])
+  @@index([otp])
+  @@map("lead_otps")
+}
+
+model HvacTemplateLead {
+  id            String    @id @default(cuid())
+  firstName     String
+  lastName      String
+  email         String
+  phone         String?
+  company       String?
+  country       String?
+  hvacRole      String?
+  downloadToken String    @unique
+  downloadedAt  DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([email])
+  @@index([downloadToken])
+  @@map("hvac_template_leads")
+}
+
+model EmailVerificationToken {
+  id        String   @id @default(cuid())
+  userId    String
+  email     String
+  token     String   @unique
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([email])
+  @@index([token])
+  @@index([expiresAt])
+  @@index([userId])
+  @@map("email_verification_tokens")
+}
+
+model Enquiry {
+  id                   String    @id @default(cuid())
+  enquiryNumber        String    @unique
+  clientName           String
+  clientEmail          String?
+  clientPhone          String?
+  clientCompany        String?
+  clientAddress        String?   @db.Text
+  projectType          String
+  projectDescription   String?   @db.Text
+  budget               Float?
+  currency             String?   // ISO currency code e.g. "INR", "USD" — falls back to company settings if null
+  estimatedDuration    Int?
+  priority             String    @default("medium")
+  status               String    @default("new")
+  source               String?
+  notes                String?   @db.Text
+  followUpDate         DateTime?
+  unitSystem           String? // "Imperial" or "SI" — set from company default at creation time, not changed on edit
+  convertedToProjectId String?   @unique
+  companyId            String
+  createdById          String
+  assignedToId         String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  assignedTo           User?       @relation("EnquiryAssignee", fields: [assignedToId], references: [id])
+  company              Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  convertedProject     Project?    @relation(fields: [convertedToProjectId], references: [id], onDelete: SetNull)
+  createdBy            User        @relation("EnquiryCreator", fields: [createdById], references: [id])
+  quotations           Quotation[]
+
+  @@index([companyId])
+  @@index([createdById])
+  @@index([assignedToId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("enquiries")
+}
+
+model Quotation {
+  id              String          @id @default(cuid())
+  quotationNumber String          @unique
+  enquiryId       String?
+  clientName      String
+  clientEmail     String?
+  clientPhone     String?
+  clientCompany   String?
+  clientAddress   String?         @db.Text
+  quotationDate   DateTime        @default(now())
+  dueDate         DateTime
+  paymentTerms    String?
+  currency        String?
+  budget          Decimal?        @db.Decimal(12, 2)
+  subtotal        Decimal         @default(0.00) @db.Decimal(12, 2)
+  tax             Decimal         @default(0.00) @db.Decimal(12, 2)
+  taxRate         Decimal         @default(18.00) @db.Decimal(5, 2)
+  discountType    String?         @default("percentage")
+  discountValue   Decimal?        @default(0.00) @db.Decimal(10, 2)
+  total           Decimal         @default(0.00) @db.Decimal(12, 2)
+  notes           String?         @db.Text
+  termsAndConditions String?      @db.Text
+  status          String          @default("draft")
+  companyId       String
+  createdBy       String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  company         Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  creator         User?           @relation("QuotationCreator", fields: [createdBy], references: [id])
+  enquiry         Enquiry?        @relation(fields: [enquiryId], references: [id], onDelete: SetNull)
+  items           QuotationItem[]
+
+  @@index([companyId, status])
+  @@index([enquiryId])
+  @@map("quotations")
+}
+
+model QuotationItem {
+  id          String    @id @default(cuid())
+  quotationId String
+  description String
+  quantity    Decimal   @default(1.00) @db.Decimal(10, 2)
+  unitPrice   Decimal   @default(0.00) @db.Decimal(12, 2)
+  total       Decimal   @default(0.00) @db.Decimal(12, 2)
+  section     String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  quotation   Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+
+  @@map("quotation_items")
+}
+
+model Project {
+  id                    String                 @id @default(cuid())
+  name                  String
+  description           String?                @db.Text
+  status                String                 @default("Pending")
+  priority              String                 @default("medium")
+  budget                Decimal?               @db.Decimal(12, 2)
+  companyId             String
+  createdAt             DateTime               @default(now())
+  createdById           String
+  endDate               DateTime?
+  startDate             DateTime?
+  updatedAt             DateTime               @updatedAt
+  clientEmail           String?
+  clientName            String
+  clientPhone           String?
+  clientId              String?
+  estimatedDuration     Int?
+  hasExistingSystem     Boolean                @default(false)
+  locationAddress       String?
+  locationCity          String?
+  locationState         String?
+  locationZip           String?
+  landmark              String?
+  notes                 String?                @db.Text
+  projectType           String?
+  hvacType              String?                @default("Duct") // "Duct" | "VRV" | "VRF" | "VRV + Duct"
+  requiresPermit        Boolean                @default(false)
+  projectManagerId      String?
+  latitude              Decimal?               @db.Decimal(10, 8)
+  locationRadius        Int?                   @default(100)
+  longitude             Decimal?               @db.Decimal(11, 8)
+  unitSystem            String? // "Imperial" or "SI" — defaults to company setting at creation time
+  currency              String? // e.g. "INR", "USD" — locked at creation time
+  discountType          String? // "percentage" or "flat"
+  discountValue         Decimal?               @db.Decimal(12, 2)
+  subtotal              Decimal?               @db.Decimal(12, 2) // Total before discount
+  total                 Decimal?               @db.Decimal(12, 2) // Total after discount
+  activityLogs          ActivityLog[]
+  ductProjects          DuctProject[]          @relation("DuctProjects")
+  enquiry               Enquiry?
+  hvacCalculations      HvacCalculation[]
+  invoices              Invoice[]
+  maintenanceRecords    MaintenanceRecord[]
+  projectFiles          ProjectFile[]
+  projectInventoryItems ProjectInventoryItem[]
+  company               Company                @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  creator               User                   @relation("ProjectCreator", fields: [createdById], references: [id])
+  projectManager        User?                  @relation("ProjectManager", fields: [projectManagerId], references: [id])
+  client                Client?                @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  tasks                 Task[]
+  WorkLog               WorkLog[]
+  workSessions          WorkSession[]
+  workflowStages        WorkflowStage[]
+  procurements          Procurement[]
+  stockOuts             StockOut[]
+  stockReturns          StockReturn[]
+  amcs                  Amc[]
+
+  @@index([companyId])
+  @@index([createdById])
+  @@index([projectManagerId])
+  @@index([status])
+  @@index([priority])
+  @@index([projectType])
+  @@index([clientId])
+  @@map("projects")
+}
+
+model WorkflowStage {
+  id                    String                    @id @default(cuid())
+  title                 String
+  description           String?                   @db.Text
+  status                String                    @default("pending")
+  progress              Int                       @default(0)
+  order                 Int                       @default(0)
+  startDate             DateTime?
+  endDate               DateTime?
+  deliverables          String?                   @db.LongText
+  createdAt             DateTime                  @default(now())
+  updatedAt             DateTime                  @updatedAt
+  projectId             String
+  actualDuration        Int?
+  companyId             String
+  createdById           String
+  estimatedDuration     Int?
+  name                  String
+  notes                 String?                   @db.Text
+  ductCalculations      DuctCalculation[]
+  hvacCalculations      HvacCalculation[]
+  projectFiles          ProjectFile[]
+  projectInventoryItems ProjectInventoryItem[]
+  assignments           WorkflowStageAssignment[]
+  company               Company                   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  creator               User                      @relation("WorkflowStageCreator", fields: [createdById], references: [id])
+  project               Project                   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tasks                 WorkflowTask[]
+  procurements          Procurement[]
+
+  @@index([projectId])
+  @@index([companyId])
+  @@index([createdById])
+  @@index([status])
+  @@index([order])
+  @@map("workflow_stages")
+}
+
+model WorkflowTask {
+  id               String        @id @default(cuid())
+  title            String
+  name             String
+  description      String?       @db.Text
+  status           String        @default("pending")
+  priority         String        @default("medium")
+  order            Int           @default(0)
+  dueDate          DateTime?
+  completedDate    DateTime?
+  notes            String?       @db.Text
+  workCompleted    String?       @db.Text
+  startTime        DateTime?
+  endTime          DateTime?
+  totalDuration    Int?          @default(0) // in minutes
+  selectedProducts Json? // Stores selected AC systems/products for System Type Recommendation tasks
+  hvacSummary      Json? // Stores HVAC calculation summary for Heat Load Calculation tasks
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  stageId          String
+  companyId        String
+  assigneeId       String?
+  createdById      String
+  assignedUser     User?         @relation("WorkflowTaskAssignee", fields: [assigneeId], references: [id])
+  company          Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  creator          User          @relation("WorkflowTaskCreator", fields: [createdById], references: [id])
+  stage            WorkflowStage @relation(fields: [stageId], references: [id], onDelete: Cascade)
+
+  @@index([stageId])
+  @@index([companyId])
+  @@index([assigneeId])
+  @@index([createdById])
+  @@index([status])
+  @@index([priority])
+  @@index([order])
+  @@map("workflow_tasks")
+}
+
+model WorkflowStageAssignment {
+  id        String        @id @default(cuid())
+  stageId   String
+  userId    String
+  role      String        @default("member")
+  notes     String?       @db.Text
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  companyId String
+  company   Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  stage     WorkflowStage @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  user      User          @relation("WorkflowStageAssignment", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([stageId, userId])
+  @@index([stageId])
+  @@index([userId])
+  @@index([companyId])
+  @@map("workflow_stage_assignments")
+}
+
+model ActivityLog {
+  id          String   @id @default(cuid())
+  action      String
+  description String?  @db.Text
+  metadata    String?  @db.LongText
+  createdAt   DateTime @default(now())
+  projectId   String?
+  userId      String
+  companyId   String
+  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project     Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id])
+
+  @@index([projectId])
+  @@index([companyId])
+  @@index([userId])
+  @@index([createdAt])
+  @@map("activity_logs")
+}
+
+model Task {
+  id           String    @id @default(cuid())
+  title        String
+  description  String?
+  status       String    @default("Todo")
+  priority     String    @default("Medium")
+  dueDate      DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  projectId    String
+  assignedTo   String?
+  assignedUser User?     @relation("AssignedUser", fields: [assignedTo], references: [id])
+  project      Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  WorkLog      WorkLog[]
+
+  @@index([assignedTo], map: "tasks_assignedTo_fkey")
+  @@index([projectId], map: "tasks_projectId_fkey")
+  @@map("tasks")
+}
+
+model WorkLog {
+  id          String   @id @default(cuid())
+  description String?
+  hours       Decimal  @db.Decimal(5, 2)
+  date        DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  userId      String
+  projectId   String
+  taskId      String?
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  task        Task?    @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([projectId], map: "work_logs_projectId_fkey")
+  @@index([taskId], map: "work_logs_taskId_fkey")
+  @@index([userId], map: "work_logs_userId_fkey")
+  @@map("work_logs")
+}
+
+model WorkSession {
+  id               String        @id @default(cuid())
+  workerId         String
+  projectId        String
+  checkInTime      DateTime
+  checkOutTime     DateTime?
+  duration         Int?
+  workType         String        @default("other")
+  status           String        @default("active")
+  notes            String?       @db.Text
+  workCompleted    String?       @db.Text
+  checkInLocation  String?       @db.LongText
+  checkOutLocation String?       @db.LongText
+  companyId        String
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  company          Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project          Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  worker           User          @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  locationLogs     LocationLog[]
+
+  @@index([workerId])
+  @@index([projectId])
+  @@index([companyId])
+  @@index([status])
+  @@index([checkInTime])
+  @@map("work_sessions")
+}
+
+model UserWorkSession {
+  id           String    @id @default(cuid())
+  userId       String
+  companyId    String
+  clockInTime  DateTime
+  clockOutTime DateTime?
+  duration     Int?
+  status       String    @default("active")
+  notes        String?   @db.Text
+  location     String?   @db.LongText
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company      Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([companyId])
+  @@index([status])
+  @@index([clockInTime])
+  @@map("user_work_sessions")
+}
+
+model LocationLog {
+  id            String       @id @default(cuid())
+  userId        String
+  workSessionId String?
+  latitude      Decimal      @db.Decimal(10, 8)
+  longitude     Decimal      @db.Decimal(11, 8)
+  accuracy      Float?
+  altitude      Float?
+  speed         Float?
+  heading       Float?
+  timestamp     DateTime     @default(now())
+  companyId     String
+  createdAt     DateTime     @default(now())
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workSession   WorkSession? @relation(fields: [workSessionId], references: [id], onDelete: Cascade)
+  company       Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([workSessionId])
+  @@index([companyId])
+  @@index([timestamp])
+  @@map("location_logs")
+}
+
+model Supplier {
+  id             String          @id @default(cuid())
+  name           String
+  email          String
+  phone          String
+  address        String?
+  companyId      String
+  contactPerson  String
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  category       String?
+  city           String?
+  notes          String?         @db.Text
+  paymentTerms   String?
+  state          String?
+  status         String          @default("active")
+  zipCode        String?
+  inventory      Inventory[]
+  purchaseOrders PurchaseOrder[]
+  stockOutItems  StockOutItem[]
+  company        Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([email, companyId])
+  @@index([companyId])
+  @@index([status])
+  @@index([category])
+  @@index([name])
+  @@map("suppliers")
+}
+
+model InventoryItem {
+  id                    String                 @id @default(cuid())
+  name                  String
+  description           String?
+  category              String
+  sku                   String?
+  location              String?
+  companyId             String
+  createdAt             DateTime               @default(now())
+  minStock              Int                    @default(0)
+  capacity              Float?
+  updatedAt             DateTime               @updatedAt
+  brand                 String?
+  model                 String?
+  specifications        String?
+  status                String                 @default("active")
+  unit                  String
+  company               Company                @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  InvoiceItem           InvoiceItem[]
+  ProjectInventoryItem  ProjectInventoryItem[]
+  PurchaseOrderItem     PurchaseOrderItem[]
+  ReceivingItem         ReceivingItem[]
+  maintenanceTemplate      MaintenanceTemplate?   @relation(fields: [maintenanceTemplateId], references: [id])
+  maintenanceTemplateId    String?
+  additionalTemplateIds    String?
+  MaintenanceRecord     MaintenanceRecord[]
+  inventory             Inventory[]
+  procurementItems      ProcurementItem[]
+  amcMachines           AmcMachine[]
+
+  @@unique([sku, companyId])
+  @@index([companyId, category])
+  @@index([companyId, status])
+  @@index([maintenanceTemplateId])
+  @@map("inventory_items")
+}
+
+model PurchaseOrder {
+  id                   String              @id @default(cuid())
+  status               String              @default("draft")
+  orderDate            DateTime            @default(now())
+  notes                String?             @db.Text
+  createdAt            DateTime            @default(now())
+  orderNumber          String
+  supplierId           String
+  totalAmount          Decimal             @db.Decimal(12, 2)
+  taxRate              Decimal?            @db.Decimal(5, 2)
+  taxAmount            Decimal?            @db.Decimal(12, 2)
+  currency             String?             @default("INR")
+  updatedAt            DateTime            @updatedAt
+  companyId            String
+  createdBy            String
+  expectedDeliveryDate DateTime?
+  emailSentAt          DateTime?
+  items                PurchaseOrderItem[]
+  company              Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  creator              User                @relation("PurchaseOrderCreator", fields: [createdBy], references: [id])
+  supplier             Supplier            @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  receivings           Receiving[]
+  inventory            Inventory[]
+
+  poPayments           PoPayment[]
+
+  @@unique([orderNumber, companyId])
+  @@index([companyId])
+  @@index([supplierId])
+  @@index([status])
+  @@index([orderDate])
+  @@index([createdBy], map: "purchase_orders_createdBy_fkey")
+  @@map("purchase_orders")
+}
+
+model PoPayment {
+  id              String        @id @default(cuid())
+  purchaseOrderId String
+  amount          Decimal       @db.Decimal(12, 2)
+  paymentDate     DateTime
+  paymentMethod   String
+  referenceNo     String?
+  notes           String?       @db.Text
+  companyId       String
+  createdBy       String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  company         Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([purchaseOrderId])
+  @@index([companyId])
+  @@map("po_payments")
+}
+
+model PurchaseOrderItem {
+  id              String        @id @default(cuid())
+  quantity        Int
+  createdAt       DateTime      @default(now())
+  purchaseOrderId String
+  receivedQty     Int           @default(0)
+  totalPrice      Decimal       @db.Decimal(10, 2)
+  unitPrice       Decimal       @db.Decimal(10, 2)
+  specifications  String?       @db.Text
+  updatedAt       DateTime      @updatedAt
+  itemId          String
+  item            InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+
+  @@index([purchaseOrderId])
+  @@index([itemId])
+  @@map("purchase_order_items")
+}
+
+model Receiving {
+  id              String              @id @default(cuid())
+  receivingNumber String              @unique
+  receivedDate    DateTime            @default(now())
+  notes           String?
+  invoiceUrl      String?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  purchaseOrderId String
+  items           ReceivingItem[]
+  documents       InvoiceDocument[]   @relation("ReceivingProofDocs")
+  purchaseOrder   PurchaseOrder       @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+
+  @@index([purchaseOrderId], map: "receivings_purchaseOrderId_fkey")
+  @@map("receivings")
+}
+
+model ReceivingItem {
+  id               String        @id @default(cuid())
+  quantityReceived Int
+  condition        String        @default("good")
+  notes            String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  receivingId      String
+  inventoryItemId  String
+  inventoryItem    InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
+  receiving        Receiving     @relation(fields: [receivingId], references: [id], onDelete: Cascade)
+
+  @@index([inventoryItemId], map: "receiving_items_inventoryItemId_fkey")
+  @@index([receivingId], map: "receiving_items_receivingId_fkey")
+  @@map("receiving_items")
+}
+
+model Inventory {
+  id                       String                    @id @default(cuid())
+  companyId                String
+  inventoryItemId          String?
+  supplierId               String?
+  poId                     String?
+  serialNumber             String?
+  quantity                 Int                       @default(0)
+  unitPrice                Float?
+  taxRate                  Decimal?                  @db.Decimal(5, 2)
+  blockQty                 Int                       @default(0)
+  isSoldOut                Boolean                   @default(false)
+  createdAt                DateTime                  @default(now())
+  updatedAt                DateTime                  @updatedAt
+  company                  Company                   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  supplier                 Supplier?                 @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  inventoryItem            InventoryItem?            @relation(fields: [inventoryItemId], references: [id], onDelete: SetNull)
+  purchaseOrder            PurchaseOrder?            @relation(fields: [poId], references: [id], onDelete: Cascade)
+  stockOutItems            StockOutItem[]
+  stockReturnItems         StockReturnItem[]
+  procurementTemplateItems ProcurementTemplateItem[]
+
+  @@index([companyId, supplierId, inventoryItemId])
+  @@index([supplierId, inventoryItemId])
+  @@index([companyId])
+  @@index([inventoryItemId])
+  @@index([poId])
+  @@map("inventory")
+}
+
+model Invoice {
+  id            String            @id @default(cuid())
+  status        String            @default("draft")
+  subtotal      Decimal           @db.Decimal(12, 2)
+  notes         String?           @db.Text
+  companyId     String
+  createdAt     DateTime          @default(now())
+  dueDate       DateTime
+  invoiceNumber String            @unique
+  issueDate     DateTime          @default(now())
+  projectId     String?
+  tax           Decimal           @default(0.00) @db.Decimal(12, 2)
+  total         Decimal           @db.Decimal(12, 2)
+  updatedAt     DateTime          @updatedAt
+  milestone     String?
+  paymentTerms  String?
+  clientName    String?
+  clientEmail   String?
+  clientPhone   String?
+  clientAddress String?           @db.Text
+  createdBy     String?
+  currency      String?
+  invoiceType   String            @default("PROJECT")
+  amcId             String?
+  machineContractId String?
+  items         InvoiceItem[]
+  documents     InvoiceDocument[]
+  company       Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  creator       User?             @relation("InvoiceCreator", fields: [createdBy], references: [id])
+  project       Project?          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  amc           Amc?              @relation(fields: [amcId], references: [id], onDelete: SetNull)
+  machineContract MachineContract? @relation("MachineContractInvoices", fields: [machineContractId], references: [id], onDelete: SetNull)
+  payments      Payment[]
+  stockOuts     StockOut[]
+
+  @@index([companyId])
+  @@index([projectId])
+  @@index([createdBy])
+  @@index([status])
+  @@index([issueDate])
+  @@index([dueDate])
+  @@index([amcId])
+  @@index([machineContractId])
+  @@map("invoices")
+}
+
+model InvoiceItem {
+  id              String         @id @default(cuid())
+  description     String
+  quantity        Int
+  inventoryItemId String?
+  invoiceId       String
+  total           Decimal        @db.Decimal(10, 2)
+  unitPrice       Decimal        @db.Decimal(10, 2)
+  receivedAmount  Decimal        @default(0.00) @db.Decimal(10, 2)
+  inventoryItem   InventoryItem? @relation(fields: [inventoryItemId], references: [id])
+  invoice         Invoice        @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+  @@index([inventoryItemId])
+  @@map("invoice_items")
+}
+
+model Payment {
+  id             String   @id @default(cuid())
+  invoiceId      String
+  amountReceived Decimal  @db.Decimal(12, 2)
+  paymentDate    DateTime @default(now())
+  paymentMethod  String
+  referenceNo    String?
+  notes          String?  @db.Text
+  companyId      String
+  createdBy      String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  company        Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  invoice        Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+  @@index([companyId])
+  @@map("payments")
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  title     String
+  message   String
+  type      String   @default("info")
+  isRead    Boolean  @default(false)
+  actionUrl String?
+  metadata  String?
+  companyId String
+  createdAt DateTime @default(now())
+  userId    String?
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user      User?    @relation(fields: [userId], references: [id])
+
+  @@index([companyId])
+  @@index([userId])
+  @@index([isRead])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+model Feature {
+  id          String   @id @default(cuid())
+  name        String
+  description String
+  category    String?  @default("General")
+  module      String?
+  enabled     Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Dynamic plan relationships
+  featurePlans FeaturePlan[]
+
+  @@map("features")
+}
+
+model Plan {
+  id           String   @id @default(cuid())
+  name         String
+  displayName  String
+  description  String?
+  billingCycle String   @default("monthly") // monthly, yearly
+  isActive     Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Marketing discount fields
+  marketingDiscountPercent         Float? // Discount percentage to display (e.g., 10.78 for 10.78% OFF); supports decimals
+  showMarketingDiscount            Boolean  @default(false) // Toggle to enable/disable display
+  marketingOriginalPriceMultiplier Decimal? @db.Decimal(5, 4) // Multiplier to calculate "original" price
+
+  // Free trial/month configuration
+  freeMonthsPeriod Int?    @default(0) // Number of free months for this plan
+  enableFreeTrial  Boolean @default(false) // Enable free trial for this plan
+  freeTrialDays    Int?    @default(30) // Number of free trial days
+
+  // Dynamic feature relationships
+  featurePlans FeaturePlan[]
+  // Multi-currency pricing
+  pricing      PlanPricing[]
+  // Companies using this plan
+  companies    Company[]
+
+  @@unique([name, billingCycle])
+  @@map("plans")
+}
+
+model PlanPricing {
+  id        String   @id @default(cuid())
+  planId    String
+  currency  String // USD, INR, AED
+  price     Decimal  @db.Decimal(10, 2)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  plan Plan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, currency])
+  @@map("plan_pricing")
+}
+
+model FeaturePlan {
+  id        String   @id @default(cuid())
+  featureId String
+  planId    String
+  limit     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  feature Feature @relation(fields: [featureId], references: [id], onDelete: Cascade)
+  plan    Plan    @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@map("feature_plans")
+}
+
+model SystemSetting {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       String
+  description String?
+  category    String   @default("general")
+  isEditable  Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("system_settings")
+}
+
+model HvacCalculation {
+  id            String         @id @default(cuid())
+  spaceName     String
+  projectId     String?
+  stageId       String?
+  companyId     String
+  userId        String
+  sizeSqrft     Float
+  sizeCuft      Float
+  rev           String?
+  spaceInput    String         @db.LongText
+  spaceOutput   String         @db.LongText
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  ductProjectId String?
+  company       Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  DuctProject   DuctProject?   @relation(fields: [ductProjectId], references: [id], onDelete: Cascade)
+  project       Project?       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  stage         WorkflowStage? @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  user          User           @relation(fields: [userId], references: [id])
+
+  @@unique([projectId, spaceName])
+  @@index([projectId])
+  @@index([companyId])
+  @@index([userId])
+  @@index([stageId])
+  @@index([createdAt])
+  @@index([ductProjectId], map: "hvac_calculations_ductProjectId_fkey")
+  @@map("hvac_calculations")
+}
+
+model DuctProject {
+  id               String            @id @default(cuid())
+  name             String
+  description      String?
+  unit             String            @default("SI")
+  status           String            @default("active")
+  projectId        String?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  companyId        String?
+  createdById      String?
+  ductCalculations DuctCalculation[]
+  company          Company?          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  creator          User?             @relation("DuctProjectCreator", fields: [createdById], references: [id])
+  project          Project?          @relation("DuctProjects", fields: [projectId], references: [id], onDelete: Cascade)
+  heatCalculations HvacCalculation[]
+
+  @@index([projectId])
+  @@index([companyId], map: "duct_projects_companyId_fkey")
+  @@index([createdById], map: "duct_projects_createdById_fkey")
+  @@map("duct_projects")
+}
+
+model DuctCalculation {
+  id          String         @id @default(cuid())
+  projectId   String
+  stageId     String?
+  productName String
+  unit        String
+  ductData    Json
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  ductProject DuctProject    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  stage       WorkflowStage? @relation(fields: [stageId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([stageId])
+  @@index([createdAt])
+  @@map("duct_calculations")
+}
+
+model ProjectFile {
+  id           String         @id @default(cuid())
+  fileName     String
+  originalName String
+  fileType     String
+  fileSize     Int
+  filePath     String
+  fileData     String?        @db.LongText
+  projectId    String
+  stageId      String?
+  companyId    String
+  uploadedById String
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  company      Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project      Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  stage        WorkflowStage? @relation(fields: [stageId], references: [id])
+  uploadedBy   User           @relation("ProjectFileUploader", fields: [uploadedById], references: [id])
+
+  @@index([projectId])
+  @@index([stageId])
+  @@index([companyId])
+  @@index([uploadedById])
+  @@map("project_files")
+}
+
+model ProjectInventoryItem {
+  id              String         @id @default(cuid())
+  projectId       String
+  stageId         String?
+  inventoryItemId String
+  quantity        Int
+  unit            String
+  unitPrice       Float?
+  subtotal        Float? // Price before discount (quantity * unitPrice)
+  discountType    String? // "percentage" or "flat"
+  discountValue   Float? // Discount amount (percentage or flat)
+  totalPrice      Float? // Price after discount
+  notes           String?        @db.Text
+  status          String         @default("selected")
+  companyId       String
+  addedById       String
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  addedBy         User           @relation("ProjectInventoryAdder", fields: [addedById], references: [id])
+  company         Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  inventoryItem   InventoryItem  @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
+  project         Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  stage           WorkflowStage? @relation(fields: [stageId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([stageId])
+  @@index([inventoryItemId])
+  @@index([companyId])
+  @@index([addedById])
+  @@index([status])
+  @@map("project_inventory_items")
+}
+
+model MaintenanceRecord {
+  id                    String               @id @default(cuid())
+  title                 String
+  description           String?              @db.Text
+  equipmentName         String
+  equipmentLocation     String?
+  type                  String               @default("preventive")
+  status                String               @default("scheduled")
+  priority              String               @default("medium")
+  scheduledDate         DateTime?
+  startDate             DateTime?
+  completedDate         DateTime?
+  estimatedDuration     Int?
+  actualDuration        Int?
+  notes                 String?              @db.Text
+  completionNotes       String?              @db.Text
+  cost                  Decimal?             @db.Decimal(10, 2)
+  tasks                 Json? // JSON array of maintenance tasks with worker assignments
+  beforeServiceImages   Json? // [{url, filename, originalName, uploadedAt, uploadedBy}]
+  afterServiceImages    Json? // [{url, filename, originalName, uploadedAt, uploadedBy}]
+  partsUsed             Json? // [{name: string, qty: number, unitPrice: number}]
+  amcId                 String?
+  amcQuarter            String? // "q1" | "q2" | "q3" | "q4"
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+  companyId             String
+  projectId             String?
+  assignedTo            String?
+  createdBy             String
+  inventoryItemId       String?
+  maintenanceTemplateId String?
+  stockOutItemId        String?
+  notificationSentAt    DateTime?
+  checkInTime           DateTime?
+  checkInLocation       Json?      // {lat, lng, accuracy, isWithinRadius, distance, radius, message}
+  breakMinutes          Int?       @default(0)
+  breakStartedAt        DateTime?
+  assignedUser          User?                @relation("MaintenanceAssignee", fields: [assignedTo], references: [id])
+  company               Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  creator               User                 @relation("MaintenanceCreator", fields: [createdBy], references: [id])
+  project               Project?             @relation(fields: [projectId], references: [id])
+  inventoryItem         InventoryItem?       @relation(fields: [inventoryItemId], references: [id])
+  maintenanceTemplate   MaintenanceTemplate? @relation(fields: [maintenanceTemplateId], references: [id])
+  itemMaintenances      ItemMaintenance[]
+  maintenanceHistories  MaintenanceHistory[]
+
+  @@index([companyId])
+  @@index([projectId])
+  @@index([assignedTo])
+  @@index([createdBy])
+  @@index([status])
+  @@index([priority])
+  @@index([scheduledDate])
+  @@index([type])
+  @@index([inventoryItemId])
+  @@index([maintenanceTemplateId])
+  @@index([stockOutItemId])
+  @@index([notificationSentAt])
+  @@map("maintenance_records")
+}
+
+model MaintenanceTemplate {
+  id                 String              @id @default(cuid())
+  name               String
+  description        String?             @db.Text
+  frequency          String // "daily", "weekly", "monthly", "quarterly", "yearly", "custom"
+  frequencyDays      Int? // Custom frequency in days (for custom frequency)
+  visitsPerYear      Int? // Number of visits per year (overrides frequency-based auto-calculation)
+  tasks              String?             @db.Text // JSON string of maintenance tasks/checklist
+  estimatedDuration  Int? // Estimated duration in minutes
+  priority           String              @default("medium") // "low", "medium", "high", "critical"
+  type               String              @default("preventive") // "preventive", "corrective", "inspection"
+  serviceType        String              @default("free") // "free", "paid", "amc"
+  servicePrice       Decimal?            @db.Decimal(10, 2) // Price for paid/amc service types
+  category           String? // Category of inventory items this template applies to
+  companyId          String? // null for master templates, companyId for company-specific templates
+  createdBy          String
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  company            Company?            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  creator            User                @relation("MaintenanceTemplateCreator", fields: [createdBy], references: [id])
+  inventoryItems     InventoryItem[]
+  maintenanceRecords MaintenanceRecord[]
+
+  @@index([companyId])
+  @@index([createdBy])
+  @@index([category])
+  @@map("maintenance_templates")
+}
+
+model ItemMaintenance {
+  id                  String            @id @default(cuid())
+  name                String // e.g., "AC Service - Q1 2025"
+  startDate           DateTime
+  endDate             DateTime?
+  noEndDate           Boolean           @default(false)
+  tasks               Json? // JSON array of maintenance tasks
+  status              String            @default("pending") // "pending", "scheduled", "in_progress", "completed"
+  priority            String? // Inherit from MaintenanceRecord or template
+  notes               String?           @db.Text
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+  maintenanceRecordId String
+  companyId           String
+  maintenanceRecord   MaintenanceRecord @relation(fields: [maintenanceRecordId], references: [id], onDelete: Cascade)
+  company             Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([maintenanceRecordId])
+  @@index([companyId])
+  @@index([startDate])
+  @@index([status])
+  @@map("item_maintenances")
+}
+
+model SupportTicket {
+  id            String                  @id @default(cuid())
+  ticketNumber  String                  @unique
+  title         String
+  description   String                  @db.Text
+  status        String                  @default("open")
+  priority      String                  @default("medium")
+  category      String                  @default("general")
+  assignedTo    String?
+  responseCount Int                     @default(0)
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
+  companyId     String
+  userId        String
+  responses     SupportTicketResponse[]
+  company       Company                 @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user          User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([userId])
+  @@index([status])
+  @@index([priority])
+  @@index([category])
+  @@index([assignedTo])
+  @@index([createdAt])
+  @@map("support_tickets")
+}
+
+model SupportTicketResponse {
+  id              String        @id @default(cuid())
+  content         String        @db.Text
+  isStaffResponse Boolean       @default(false)
+  isInternalNote  Boolean       @default(false)
+  createdAt       DateTime      @default(now())
+  ticketId        String
+  userId          String
+  ticket          SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId])
+  @@index([userId])
+  @@index([createdAt])
+  @@map("support_ticket_responses")
+}
+
+model SubscriptionPayment {
+  id               String    @id @default(cuid())
+  companyId        String
+  amount           Decimal   @db.Decimal(12, 2)
+  currency         String    @default("INR")
+  status           String    @default("initiated")
+  paymentId        String?   @unique
+  orderId          String?   @unique
+  subscriptionPlan String
+  billingCycle     String
+  startDate        DateTime  @default(now())
+  endDate          DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  paymentMethod    String?
+  paymentDetails   String?   @db.LongText
+  company          Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("subscription_payments")
+}
+
+model Contact {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  subject   String
+  message   String?  @db.Text
+  status    String   @default("new")
+  source    String   @default("website")
+  ipAddress String?
+  userAgent String?
+  notes     String?  @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  phone     String?
+
+  @@index([email])
+  @@index([status])
+  @@index([createdAt])
+  @@index([source])
+  @@map("contacts")
+}
+
+model RevokedToken {
+  id        String   @id @default(cuid())
+  token     String   @unique @db.VarChar(512)
+  revokedAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([expiresAt])
+  @@map("revoked_tokens")
+}
+
+model Coupon {
+  id             String        @id @default(cuid())
+  code           String        @unique
+  name           String
+  description    String?       @db.Text
+  type           String
+  value          Decimal       @db.Decimal(12, 2)
+  maxUses        Int?
+  usedCount      Int           @default(0)
+  maxUsesPerUser Int?
+  minOrderAmount Decimal?      @db.Decimal(12, 2)
+  maxDiscount    Decimal?      @db.Decimal(12, 2)
+  validFrom      DateTime      @default(now())
+  validUntil     DateTime?
+  isActive       Boolean       @default(true)
+  createdById    String
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  usages         CouponUsage[]
+  createdBy      User          @relation(fields: [createdById], references: [id])
+
+  @@index([code])
+  @@index([isActive])
+  @@index([validFrom])
+  @@index([validUntil])
+  @@index([createdById])
+  @@map("coupons")
+}
+
+model CouponUsage {
+  id        String   @id @default(cuid())
+  couponId  String
+  userId    String
+  companyId String
+  orderId   String?
+  discount  Decimal  @db.Decimal(12, 2)
+  usedAt    DateTime @default(now())
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  coupon    Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@unique([couponId, userId, orderId])
+  @@index([couponId])
+  @@index([userId])
+  @@index([companyId])
+  @@index([usedAt])
+  @@map("coupon_usages")
+}
+
+model Feedback {
+  id         String    @id @default(cuid())
+  category   String
+  message    String    @db.Text
+  status     String    @default("open")
+  priority   String    @default("medium")
+  userEmail  String?
+  userName   String?
+  companyId  String?
+  userId     String?
+  imageUrls  String?   @db.LongText
+  adminNotes String?   @db.Text
+  emailSent  Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  resolvedAt DateTime?
+  company    Company?  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user       User?     @relation(fields: [userId], references: [id])
+
+  @@index([status])
+  @@index([category])
+  @@index([priority])
+  @@index([createdAt])
+  @@index([userId])
+  @@index([companyId])
+  @@map("feedback")
+}
+
+model SubscriptionPlan {
+  id             String   @id @default(cuid())
+  name           String   @unique
+  displayName    String
+  description    String?  @db.Text
+  features       String   @db.LongText
+  limitations    String?  @db.LongText
+  monthlyPrice   Decimal  @db.Decimal(12, 2)
+  yearlyPrice    Decimal  @db.Decimal(12, 2)
+  yearlyDiscount Int      @default(0)
+  currency       String   @default("INR")
+  isActive       Boolean  @default(true)
+  isPopular      Boolean  @default(false)
+  sortOrder      Int      @default(0)
+  maxUsers       Int?
+  maxProjects    Int?
+  storageLimit   String?
+  supportLevel   String   @default("email")
+  customFeatures String?  @db.LongText
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([name])
+  @@index([isActive])
+  @@index([sortOrder])
+  @@map("subscription_plans")
+}
+
+model PaymentTracking {
+  id           String   @id @default(cuid())
+  userId       String
+  companyId    String
+  planId       String
+  amount       Float
+  currency     String
+  status       String   @default("pending")
+  lastAttempt  DateTime @default(now())
+  attemptCount Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, planId], name: "userId_planId")
+  @@index([userId])
+  @@index([companyId])
+  @@index([status])
+  @@map("payment_tracking")
+}
+
+model Blog {
+  id               String    @id @default(cuid())
+  title            String
+  slug             String    @unique
+  content          String    @db.LongText
+  excerpt          String?   @db.Text
+  featuredImageUrl String?
+  contentImages    Json?
+  contentVideos    Json?
+  author           String
+  authorId         String
+  categories       Json?
+  tags             Json?
+  metaTitle        String?
+  metaDescription  String?   @db.Text
+  metaKeywords     String?   @db.Text
+  structuredData   Json? // JSON-LD structured data for SEO
+  status           String    @default("draft")
+  publishedAt      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([slug])
+  @@index([status])
+  @@index([authorId])
+  @@index([publishedAt])
+  @@map("blogs")
+}
+
+model Client {
+  id              String    @id @default(cuid())
+  companyId       String
+  createdByUserId String
+  updatedByUserId String?
+  name            String
+  email           String?
+  phone           String?
+  companyName     String?
+  address         String?
+  notes           String?   @db.Text
+  isActive        Boolean   @default(true)
+  deletedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  company         Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdBy       User      @relation("ClientCreator", fields: [createdByUserId], references: [id])
+  updatedBy       User?     @relation("ClientUpdater", fields: [updatedByUserId], references: [id])
+
+  projects         Project[]
+  amcs             Amc[]
+  stockOuts        StockOut[]        @relation("StockOutClient")
+  machineContracts MachineContract[] @relation("MachineContractClient")
+
+  @@index([companyId])
+  @@index([companyId, email])
+  @@index([companyId, name])
+  @@index([companyId, isActive])
+  @@index([companyId, deletedAt])
+  @@map("clients")
+}
+
+model ProcurementTemplate {
+  id          String                    @id @default(cuid())
+  name        String
+  description String?                   @db.Text
+  companyId   String
+  createdById String
+  createdAt   DateTime                  @default(now())
+  updatedAt   DateTime                  @updatedAt
+  company     Company                   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  creator     User                      @relation("ProcurementTemplateCreator", fields: [createdById], references: [id])
+  items       ProcurementTemplateItem[]
+
+  @@index([companyId])
+  @@index([createdById])
+  @@map("procurement_templates")
+}
+
+model ProcurementTemplateItem {
+  id              String              @id @default(cuid())
+  templateId      String
+  inventoryId     String?
+  itemCategory    String
+  itemName        String
+  defaultQuantity Int
+  unit            String
+  notes           String?             @db.Text
+  order           Int                 @default(0)
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  template        ProcurementTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  inventory       Inventory?          @relation(fields: [inventoryId], references: [id], onDelete: SetNull)
+
+  @@index([templateId])
+  @@index([inventoryId])
+  @@map("procurement_template_items")
+}
+
+model Procurement {
+  id          String            @id @default(cuid())
+  projectId   String
+  stageId     String
+  status      String            @default("pending")
+  companyId   String
+  createdById String
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  project     Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  stage       WorkflowStage     @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  company     Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  creator     User              @relation("ProcurementCreator", fields: [createdById], references: [id])
+  items       ProcurementItem[]
+
+  @@index([projectId])
+  @@index([stageId])
+  @@index([companyId])
+  @@index([createdById])
+  @@index([status])
+  @@map("procurements")
+}
+
+model ProcurementItem {
+  id                String         @id @default(cuid())
+  procurementId     String
+  inventoryItemId   String?
+  itemCategory      String
+  itemName          String
+  requiredQuantity  Int
+  availableQuantity Int            @default(0)
+  usedQuantity      Int            @default(0)
+  remainingQuantity Int            @default(0)
+  blockedQuantity   Int            @default(0)
+  blockedAt         DateTime? // Track when blockedQuantity was last set/updated (for LIFO priority)
+  unit              String
+  notes             String?        @db.Text
+  status            String         @default("pending")
+  companyId         String
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  procurement       Procurement    @relation(fields: [procurementId], references: [id], onDelete: Cascade)
+  inventoryItem     InventoryItem? @relation(fields: [inventoryItemId], references: [id], onDelete: SetNull)
+  company           Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  stockOutItems StockOutItem[]
+
+  @@index([procurementId])
+  @@index([inventoryItemId])
+  @@index([companyId])
+  @@index([status])
+  @@map("procurement_items")
+}
+
+model Amc {
+  id              String    @id @default(cuid())
+  companyId       String
+  clientId        String?
+  projectId       String?
+  contractNo      String
+  description     String?   @db.Text
+  amount          Decimal?  @db.Decimal(10, 2)
+  currency        String?
+  amcType         String?   @default("Non-Comprehensive")
+  status          String?
+  startDate       DateTime
+  endDate         DateTime
+  contactPerson       String?
+  contactPhone        String?
+  contactEmail        String?
+  clientCompanyName   String?
+  siteAddress         String?   @db.VarChar(500)
+  latitude        Float?
+  longitude       Float?
+  q1StartDate     DateTime? @db.Date
+  q1EndDate       DateTime? @db.Date
+  q1ServicingDate DateTime? @db.Date
+  q1Billing       String?
+  q1BillingNotes  String?   @db.Text
+  q2StartDate     DateTime? @db.Date
+  q2EndDate       DateTime? @db.Date
+  q2ServicingDate DateTime? @db.Date
+  q2Billing       String?
+  q2BillingNotes  String?   @db.Text
+  q3StartDate     DateTime? @db.Date
+  q3EndDate       DateTime? @db.Date
+  q3ServicingDate DateTime? @db.Date
+  q3Billing       String?
+  q3BillingNotes  String?   @db.Text
+  q4StartDate     DateTime? @db.Date
+  q4EndDate       DateTime? @db.Date
+  q4ServicingDate DateTime? @db.Date
+  q4Billing       String?
+  q4BillingNotes  String?   @db.Text
+  q1AssignedTo    String?
+  q2AssignedTo    String?
+  q3AssignedTo    String?
+  q4AssignedTo    String?
+  q1Status          String?   @default("pending")
+  q1CompletedAt     DateTime?
+  q1CheckInTime     DateTime?
+  q1TimeTaken       Float?
+  q1CompletionNotes String?   @db.Text
+  q1Parts           String?   @db.Text
+  q2Status          String?   @default("pending")
+  q2CompletedAt     DateTime?
+  q2CheckInTime     DateTime?
+  q2TimeTaken       Float?
+  q2CompletionNotes String?   @db.Text
+  q2Parts           String?   @db.Text
+  q3Status          String?   @default("pending")
+  q3CompletedAt     DateTime?
+  q3CheckInTime     DateTime?
+  q3TimeTaken       Float?
+  q3CompletionNotes String?   @db.Text
+  q3Parts           String?   @db.Text
+  q4Status          String?   @default("pending")
+  q4CompletedAt     DateTime?
+  q4CheckInTime     DateTime?
+  q4TimeTaken       Float?
+  q4CompletionNotes String?   @db.Text
+  q4Parts           String?   @db.Text
+  q1BeforePhotos    String?   @db.LongText
+  q1AfterPhotos     String?   @db.LongText
+  q2BeforePhotos    String?   @db.LongText
+  q2AfterPhotos     String?   @db.LongText
+  q3BeforePhotos    String?   @db.LongText
+  q3AfterPhotos     String?   @db.LongText
+  q4BeforePhotos    String?   @db.LongText
+  q4AfterPhotos     String?   @db.LongText
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  company         Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  client          Client?   @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  project         Project?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  stockOuts       StockOut[]
+  invoices        Invoice[]
+  machines        AmcMachine[]
+  amcHistories    AmcHistory[]
+
+  @@index([companyId])
+  @@index([clientId])
+  @@index([projectId])
+  @@map("amcs")
+}
+
+model AmcMachine {
+  id              String        @id @default(cuid())
+  amcId           String
+  inventoryItemId String
+  serialNumber    String?
+  notes           String?
+  createdAt       DateTime      @default(now())
+  amc             Amc           @relation(fields: [amcId], references: [id], onDelete: Cascade)
+  inventoryItem   InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
+
+  @@index([amcId])
+  @@index([inventoryItemId])
+  @@map("amc_machines")
+}
+
+model StockOut {
+  id            String            @id @default(cuid())
+  stockOutType  String            @default("PROJECT") // PROJECT | INDIVIDUAL | SERVICE
+  projectId     String?
+  clientId      String?
+  amcId         String?
+  invoiceId     String?
+  assignedToId  String?
+  companyId     String
+  issuedById    String
+  issuedAt      DateTime          @default(now())
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  project       Project?          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  client        Client?           @relation("StockOutClient", fields: [clientId], references: [id], onDelete: SetNull)
+  amc           Amc?              @relation(fields: [amcId], references: [id], onDelete: SetNull)
+  invoice       Invoice?          @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  assignedTo    User?             @relation("StockOutAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  company       Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  issuedBy      User              @relation("StockOutIssuer", fields: [issuedById], references: [id])
+  items         StockOutItem[]
+  receipts      StockOutReceipt[]
+
+  @@index([projectId])
+  @@index([clientId])
+  @@index([amcId])
+  @@index([invoiceId])
+  @@index([assignedToId])
+  @@index([companyId])
+  @@index([issuedById])
+  @@index([issuedAt])
+  @@index([stockOutType])
+  @@map("stock_outs")
+}
+
+model StockOutItem {
+  id                String           @id @default(cuid())
+  stockOutId        String
+  procurementItemId String?
+  inventoryId       String
+  quantity          Int
+  serialNumber      String
+  supplierId        String?
+  remarks           String?          @db.Text
+  companyId         String
+  installationDate  DateTime?        @map("installation_date")
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  stockOut          StockOut         @relation(fields: [stockOutId], references: [id], onDelete: Cascade)
+  procurementItem   ProcurementItem? @relation(fields: [procurementItemId], references: [id], onDelete: SetNull)
+  inventory         Inventory        @relation(fields: [inventoryId], references: [id], onDelete: Cascade)
+  supplier          Supplier?        @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  company           Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  returnItems       StockReturnItem[]
+
+  @@index([stockOutId])
+  @@index([procurementItemId])
+  @@index([inventoryId])
+  @@index([supplierId])
+  @@index([companyId])
+  @@map("stock_out_items")
+}
+
+model StockOutReceipt {
+  id           String   @id @default(cuid())
+  stockOutId   String
+  fileName     String
+  originalName String
+  fileType     String
+  fileSize     Int
+  filePath     String
+  companyId    String
+  uploadedById String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  stockOut     StockOut @relation(fields: [stockOutId], references: [id], onDelete: Cascade)
+  company      Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  uploadedBy   User     @relation("StockOutReceiptUploader", fields: [uploadedById], references: [id])
+
+  @@index([stockOutId])
+  @@index([companyId])
+  @@index([uploadedById])
+  @@map("stock_out_receipts")
+}
+
+model StockReturn {
+  id           String            @id @default(cuid())
+  projectId    String?
+  companyId    String
+  returnedById String
+  returnedAt   DateTime          @default(now())
+  notes        String?           @db.Text
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  project      Project?          @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  company      Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  returnedBy   User              @relation("StockReturnIssuer", fields: [returnedById], references: [id])
+  items        StockReturnItem[]
+
+  @@index([projectId])
+  @@index([companyId])
+  @@index([returnedById])
+  @@index([returnedAt])
+  @@map("stock_returns")
+}
+
+model StockReturnItem {
+  id              String      @id @default(cuid())
+  stockReturnId   String
+  stockOutItemId  String
+  inventoryId     String
+  quantity        Int
+  condition       String      @default("good") // "good" | "damaged"
+  remarks         String?     @db.Text
+  companyId       String
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  stockReturn     StockReturn @relation(fields: [stockReturnId], references: [id], onDelete: Cascade)
+  stockOutItem    StockOutItem @relation(fields: [stockOutItemId], references: [id], onDelete: Cascade)
+  inventory       Inventory   @relation(fields: [inventoryId], references: [id], onDelete: Cascade)
+  company         Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([stockReturnId])
+  @@index([stockOutItemId])
+  @@index([inventoryId])
+  @@index([companyId])
+  @@map("stock_return_items")
+}
+
+// ============================================
+// Accounting Models - Phase 1
+// ============================================
+
+model AccountGroup {
+  id        String   @id @default(cuid())
+  name      String
+  code      String?
+  type      String // "assets", "liabilities", "income", "expenses", "capital"
+  parentId  String?
+  companyId String
+  isSystem  Boolean  @default(false) // Pre-defined system groups
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  parent       AccountGroup?  @relation("AccountGroupParent", fields: [parentId], references: [id], onDelete: Cascade)
+  children     AccountGroup[] @relation("AccountGroupParent")
+  accountHeads AccountHead[]
+  company      Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([type])
+  @@map("account_groups")
+}
+
+model AccountHead {
+  id                 String   @id @default(cuid())
+  name               String
+  code               String? // Account code/number
+  accountGroupId     String
+  companyId          String
+  accountType        String // "debit", "credit"
+  openingBalance     Decimal  @default(0.00) @db.Decimal(15, 2)
+  openingBalanceType String   @default("debit") // "debit" or "credit"
+  isSystem           Boolean  @default(false)
+  isActive           Boolean  @default(true)
+  notes              String?  @db.Text
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  accountGroup   AccountGroup   @relation(fields: [accountGroupId], references: [id], onDelete: Cascade)
+  company        Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  ledger         Ledger?
+  voucherEntries VoucherEntry[]
+  bankAccounts   BankAccount[]
+
+  @@unique([code, companyId])
+  @@index([companyId])
+  @@index([accountGroupId])
+  @@index([isActive])
+  @@map("account_heads")
+}
+
+model Ledger {
+  id                 String   @id @default(cuid())
+  accountHeadId      String   @unique
+  companyId          String
+  openingBalance     Decimal  @default(0.00) @db.Decimal(15, 2)
+  openingBalanceType String   @default("debit")
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  accountHead AccountHead @relation(fields: [accountHeadId], references: [id], onDelete: Cascade)
+  company     Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@map("ledgers")
+}
+
+model Voucher {
+  id            String   @id @default(cuid())
+  voucherNumber String
+  voucherType   String // "payment", "receipt", "journal", "contra", "sales", "purchase"
+  date          DateTime @default(now())
+  referenceNo   String?
+  narration     String?  @db.Text
+  totalAmount   Decimal  @db.Decimal(15, 2)
+  companyId     String
+  createdById   String
+  approvedById  String?
+  status        String   @default("draft") // "draft", "approved", "cancelled"
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  company          Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  creator          User                @relation("VoucherCreator", fields: [createdById], references: [id])
+  approver         User?               @relation("VoucherApprover", fields: [approvedById], references: [id])
+  entries          VoucherEntry[]
+  attachments      VoucherAttachment[]
+  bankTransactions BankTransaction[]
+
+  @@unique([voucherNumber, companyId])
+  @@index([companyId])
+  @@index([voucherType])
+  @@index([date])
+  @@index([status])
+  @@index([createdById])
+  @@map("vouchers")
+}
+
+model VoucherEntry {
+  id            String   @id @default(cuid())
+  voucherId     String
+  accountHeadId String
+  entryType     String // "debit" or "credit"
+  amount        Decimal  @db.Decimal(15, 2)
+  narration     String?  @db.Text
+  costCenterId  String?
+  createdAt     DateTime @default(now())
+
+  voucher     Voucher     @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+  accountHead AccountHead @relation(fields: [accountHeadId], references: [id], onDelete: Cascade)
+  costCenter  CostCenter? @relation(fields: [costCenterId], references: [id])
+
+  @@index([voucherId])
+  @@index([accountHeadId])
+  @@index([costCenterId])
+  @@map("voucher_entries")
+}
+
+model VoucherAttachment {
+  id         String   @id @default(cuid())
+  voucherId  String
+  fileName   String
+  filePath   String
+  fileType   String?
+  fileSize   Int?
+  uploadedAt DateTime @default(now())
+
+  voucher Voucher @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+
+  @@index([voucherId])
+  @@map("voucher_attachments")
+}
+
+// ============================================
+// Accounting Models - Phase 2
+// ============================================
+
+model FinancialYear {
+  id        String   @id @default(cuid())
+  name      String // e.g., "FY 2024-25"
+  startDate DateTime
+  endDate   DateTime
+  companyId String
+  isActive  Boolean  @default(false)
+  isLocked  Boolean  @default(false) // Lock after closing
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, name])
+  @@index([companyId])
+  @@index([isActive])
+  @@map("financial_years")
+}
+
+// ============================================
+// Accounting Models - Phase 5: Tally Integration
+// ============================================
+
+model TallyConnection {
+  id              String    @id @default(cuid())
+  companyId       String
+  connectionType  String // "xml_export", "xml_import", "tally_gateway", "odbc", "local_file"
+  connectionName  String
+  host            String? // For Gateway/ODBC
+  port            Int? // For Gateway/ODBC
+  database        String? // For ODBC
+  username        String?
+  password        String? // Encrypted
+  filePath        String? // For local file connection
+  config          Json? // Additional connection config
+  isActive        Boolean   @default(true)
+  lastConnectedAt DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  company Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  syncs   TallySync[]
+
+  @@index([companyId])
+  @@index([isActive])
+  @@map("tally_connections")
+}
+
+model TallySync {
+  id            String    @id @default(cuid())
+  connectionId  String?
+  companyId     String
+  syncType      String // "master", "voucher", "ledger", "inventory", "reports", "full"
+  direction     String // "export", "import", "bidirectional"
+  status        String // "pending", "in_progress", "completed", "failed"
+  recordsSynced Int       @default(0)
+  totalRecords  Int       @default(0)
+  errorMessage  String?   @db.Text
+  syncDate      DateTime  @default(now())
+  lastSyncDate  DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  connection TallyConnection? @relation(fields: [connectionId], references: [id], onDelete: SetNull)
+  company    Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([connectionId])
+  @@index([status])
+  @@index([syncDate])
+  @@map("tally_syncs")
+}
+
+model TallyMapping {
+  id         String   @id @default(cuid())
+  companyId  String
+  entityType String // "account_head", "ledger", "voucher", "cost_center"
+  entityId   String // ID from our system
+  tallyName  String // Name/ID in Tally
+  tallyGuid  String? // Tally GUID if available
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, entityType, entityId])
+  @@index([companyId])
+  @@index([entityType])
+  @@map("tally_mappings")
+}
+
+// ============================================
+// Accounting Models - Phase 3: Banking & Reconciliation
+// ============================================
+
+model CostCenter {
+  id        String   @id @default(cuid())
+  name      String
+  code      String?
+  companyId String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  entries VoucherEntry[]
+
+  @@index([companyId])
+  @@map("cost_centers")
+}
+
+model BankAccount {
+  id             String   @id @default(cuid())
+  accountName    String
+  accountNumber  String
+  bankName       String
+  ifscCode       String?
+  branch         String?
+  accountHeadId  String // Link to account head
+  companyId      String
+  openingBalance Decimal  @default(0.00) @db.Decimal(15, 2)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  accountHead     AccountHead          @relation(fields: [accountHeadId], references: [id], onDelete: Cascade)
+  company         Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  transactions    BankTransaction[]
+  reconciliations BankReconciliation[]
+
+  @@index([companyId])
+  @@index([accountHeadId])
+  @@map("bank_accounts")
+}
+
+model BankTransaction {
+  id              String   @id @default(cuid())
+  bankAccountId   String
+  transactionDate DateTime
+  description     String
+  amount          Decimal  @db.Decimal(15, 2)
+  type            String // "debit", "credit"
+  referenceNo     String?
+  balance         Decimal? @db.Decimal(15, 2)
+  isReconciled    Boolean  @default(false)
+  voucherId       String?
+  companyId       String
+  createdAt       DateTime @default(now())
+
+  bankAccount BankAccount @relation(fields: [bankAccountId], references: [id], onDelete: Cascade)
+  voucher     Voucher?    @relation(fields: [voucherId], references: [id], onDelete: SetNull)
+  company     Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([bankAccountId])
+  @@index([voucherId])
+  @@index([isReconciled])
+  @@index([transactionDate])
+  @@map("bank_transactions")
+}
+
+model BankReconciliation {
+  id             String   @id @default(cuid())
+  bankAccountId  String
+  statementDate  DateTime
+  openingBalance Decimal  @db.Decimal(15, 2)
+  closingBalance Decimal  @db.Decimal(15, 2)
+  bookBalance    Decimal  @db.Decimal(15, 2)
+  difference     Decimal  @db.Decimal(15, 2)
+  companyId      String
+  createdById    String
+  status         String   @default("draft") // "draft", "completed"
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  bankAccount BankAccount @relation(fields: [bankAccountId], references: [id], onDelete: Cascade)
+  company     Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  creator     User        @relation("ReconciliationCreator", fields: [createdById], references: [id])
+
+  @@index([bankAccountId])
+  @@index([companyId])
+  @@index([status])
+  @@map("bank_reconciliations")
+}
+
+// ============================================
+// Accounting Models - Phase 6: Statutory Compliance
+// ============================================
+
+model StatutoryMaster {
+  id          String   @id @default(cuid())
+  companyId   String
+  masterType  String // "gst_registration", "gst_classification"
+  name        String
+  code        String? // For GST Classification codes
+  description String?  @db.Text
+  isActive    Boolean  @default(true)
+  config      Json? // Additional configuration data
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([masterType])
+  @@index([isActive])
+  @@map("statutory_masters")
+}
+
+model CompanyStatutoryDetails {
+  id                   String    @id @default(cuid())
+  companyId            String    @unique
+  panNumber            String? // Permanent Account Number
+  cinNumber            String? // Corporate Identification Number
+  gstin                String? // GST Identification Number (15 chars)
+  gstRegistrationDate  DateTime?
+  gstStatus            String? // "active", "suspended", "cancelled"
+  gstJurisdiction      String? // State/Union Territory code
+  gstBusinessType      String? // "regular", "composition", "unregistered"
+  gstTaxLiability      String? // "cgst_sgst", "igst"
+  additionalGstDetails Json? // Additional GST-related data
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([gstin])
+  @@index([panNumber])
+  @@map("company_statutory_details")
+}
+
+model PayrollVoucherType {
+  id          String   @id @default(cuid())
+  companyId   String
+  name        String
+  code        String? // Voucher type code
+  description String?  @db.Text
+  isActive    Boolean  @default(true)
+  config      Json? // Additional configuration (deductions, allowances, etc.)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, code])
+  @@index([companyId])
+  @@index([isActive])
+  @@map("payroll_voucher_types")
+}
+
+// ─────────────────────────────────────────────
+// HRMS MODELS
+// ─────────────────────────────────────────────
+
+model Attendance {
+  id                String    @id
+  userId            String
+  companyId         String
+  date              String // stored as YYYY-MM-DD string
+  checkIn           DateTime?
+  checkOut          DateTime?
+  status            String    @default("present") // present, absent, late, half_day, pending_approval, missed_logout, on_leave
+  workHours         Decimal?  @db.Decimal(5, 2)
+  totalMinutes      Int?
+  totalBreakMinutes Int?      @default(0)
+  breakStart        DateTime?
+  breakEnd          DateTime?
+  ipAddress         String?
+  deviceInfo        String?
+  latitude          Decimal?  @db.Decimal(10, 8)
+  longitude         Decimal?  @db.Decimal(11, 8)
+  isOutsideOffice   Boolean   @default(false)
+  approvalStatus    String? // auto, pending, approved, rejected
+  approvedBy        String?
+  approvedAt        DateTime?
+  notes             String?   @db.Text
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  user User @relation("AttendanceUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([companyId])
+  @@index([userId])
+  @@index([date])
+  @@index([status])
+  @@index([isOutsideOffice])
+  @@index([approvalStatus])
+  @@map("attendance")
+}
+
+model HrmsRole {
+  id                 String   @id @default(cuid())
+  name               String
+  slug               String
+  color              String   @default("gray")
+  companyId          String
+  isActive           Boolean  @default(true)
+  // Default FeatureModule permissions for this role.
+  // Applied as prefill when creating a user with this role in the admin panel.
+  // Example: ["PROJECTS","INVENTORY","DASHBOARD"]
+  defaultPermissions Json?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([slug, companyId])
+  @@index([companyId])
+  @@map("hrms_roles")
+}
+
+model LeaveType {
+  id           String   @id @default(cuid())
+  name         String
+  code         String   @default("")
+  description  String?  @db.Text
+  maxDays      Int?
+  carryForward Boolean  @default(false)
+  companyId    String
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  balances     LeaveBalance[]
+  applications LeaveApplication[]
+  company      Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@map("leave_types")
+}
+
+model LeaveBalance {
+  id            String @id @default(cuid())
+  userId        String
+  leaveTypeId   String
+  year          Int
+  totalDays     Float
+  usedDays      Float  @default(0)
+  remainingDays Float
+  companyId     String
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  leaveType LeaveType @relation(fields: [leaveTypeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, leaveTypeId, year])
+  @@index([companyId])
+  @@index([userId])
+  @@map("leave_balances")
+}
+
+model LeaveApplication {
+  id                   String    @id @default(cuid())
+  employeeId           String? // existing column in DB
+  userId               String? // added via ALTER TABLE
+  leaveTypeId          String
+  startDate            DateTime
+  endDate              DateTime
+  days                 Int       @default(0) // existing column name in DB
+  totalDays            Float? // added via ALTER TABLE
+  halfDay              Boolean   @default(false)
+  attachment           String?
+  clarificationRequest String?   @db.Text
+  reason               String?   @db.Text
+  status               String    @default("pending")
+  appliedAt            DateTime? // existing column in DB
+  approvedBy           String? // existing column in DB
+  approverId           String? // added via ALTER TABLE
+  approvedAt           DateTime?
+  rejectedBy           String? // existing column in DB
+  rejectedAt           DateTime? // existing column in DB
+  rejectionReason      String?   @db.Text // existing column in DB
+  remarks              String?   @db.Text // added via ALTER TABLE
+  companyId            String
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  user      User?     @relation("LeaveApplicant", fields: [userId], references: [id], onDelete: Cascade)
+  approver  User?     @relation("LeaveApprover", fields: [approverId], references: [id])
+  leaveType LeaveType @relation(fields: [leaveTypeId], references: [id])
+
+  @@index([companyId])
+  @@index([userId])
+  @@index([status])
+  @@map("leave_applications")
+}
+
+model SalaryStructure {
+  id            String   @id @default(cuid())
+  userId        String
+  companyId     String
+  basic         Float    @default(0)
+  hra           Float    @default(0)
+  conveyance    Float    @default(0)
+  medical       Float    @default(0)
+  bonus         Float    @default(0)
+  pfDeduction   Float    @default(0)
+  esiDeduction  Float    @default(0)
+  tdsDeduction  Float    @default(0)
+  effectiveFrom DateTime
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([companyId])
+  @@map("salary_structures")
+}
+
+model Payslip {
+  id              String    @id @default(cuid())
+  employeeId      String
+  payrollPeriodId String
+  basicSalary     Decimal   @db.Decimal(10, 2)
+  allowances      String?   @db.LongText
+  deductions      String?   @db.LongText
+  grossSalary     Decimal   @db.Decimal(10, 2)
+  netSalary       Decimal   @db.Decimal(10, 2)
+  workingDays     Int
+  presentDays     Int
+  leaveDays       Int       @default(0)
+  overtimeHours   Decimal   @default(0) @db.Decimal(10, 2)
+  status          String    @default("draft")
+  generatedAt     DateTime?
+  companyId       String
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  employee User @relation("PayslipEmployee", fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@index([employeeId])
+  @@map("payslips")
+}
+
+model InvoiceDocument {
+  id           String   @id @default(cuid())
+  invoiceId    String?
+  receivingId  String?
+  companyId    String
+  uploadedById String
+  fileName     String
+  originalName String
+  fileType     String
+  fileSize     Int
+  filePath     String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  invoice    Invoice?   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  receiving  Receiving? @relation("ReceivingProofDocs", fields: [receivingId], references: [id], onDelete: Cascade)
+  company    Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  uploadedBy User       @relation(fields: [uploadedById], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+  @@index([receivingId])
+  @@index([companyId])
+  @@index([uploadedById])
+  @@map("invoice_documents")
+}
+
+// ─── Maintenance Flow ─────────────────────────────────────────────────────────
+
+model MachineContract {
+  id               String    @id @default(cuid())
+  companyId        String
+  machineNo        String
+  machineName      String
+  machineType      String?
+  clientId         String?
+  clientName       String
+  clientPhone      String?
+  clientEmail      String?
+  serialNumber     String?
+  stockOutDate     DateTime? @db.Date
+  source           String    @default("Individual Client")
+  projectName      String?
+  location         String?
+  latitude         Float?
+  longitude        Float?
+  installationDate DateTime  @db.Date
+  warrantyEndDate  DateTime? @db.Date
+  freeMonths       Int       @default(12)
+  freeServiceCount Int       @default(4)
+  alertDays        Int       @default(7)
+  notes            String?   @db.Text
+  paidConfig       Json?
+  status           String    @default("active")
+  createdById      String
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  company        Company               @relation("MachineContractCompany", fields: [companyId], references: [id], onDelete: Cascade)
+  client         Client?               @relation("MachineContractClient", fields: [clientId], references: [id], onDelete: SetNull)
+  createdBy      User                  @relation("MachineContractCreator", fields: [createdById], references: [id])
+  serviceEntries       MachineServiceEntry[]
+  assignments          MachineAssignment[]
+  breakdowns           MachineBreakdown[]
+  maintenanceHistories MaintenanceHistory[]
+  invoices             Invoice[]            @relation("MachineContractInvoices")
+
+  @@index([companyId])
+  @@index([createdById])
+  @@index([clientId])
+  @@map("machine_contracts")
+}
+
+model MachineServiceEntry {
+  id                String    @id @default(cuid())
+  companyId         String
+  machineContractId String
+  assignmentId      String?
+  invoiceId         String?
+  technicianId      String?
+  serviceDate       DateTime  @db.Date
+  serviceType       String    @default("scheduled")
+  workDone          String?   @db.Text
+  partsReplaced     Json?
+  serviceCharge     Decimal   @default(0) @db.Decimal(10, 2)
+  cost              Decimal?  @db.Decimal(10, 2)
+  nextServiceDate   DateTime? @db.Date
+  status            String    @default("pending")
+  notes             String?   @db.Text
+  createdById       String
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  company         Company          @relation("MachineServiceEntryCompany", fields: [companyId], references: [id], onDelete: Cascade)
+  machineContract MachineContract  @relation(fields: [machineContractId], references: [id], onDelete: Cascade)
+  assignment      MachineAssignment? @relation("AssignmentServiceEntries", fields: [assignmentId], references: [id], onDelete: SetNull)
+  technician      User?            @relation("MachineServiceTechnician", fields: [technicianId], references: [id], onDelete: SetNull)
+  createdBy       User             @relation("MachineServiceCreator", fields: [createdById], references: [id])
+
+  @@index([companyId])
+  @@index([machineContractId])
+  @@index([technicianId])
+  @@index([assignmentId])
+  @@map("machine_service_entries")
+}
+
+model MachineAssignment {
+  id                String    @id @default(cuid())
+  companyId         String
+  machineContractId String?
+  technicianId      String
+  assignedById      String
+  scheduledDate     DateTime  @db.Date
+  dueDate           DateTime? @db.Date
+  visitDate         DateTime? @db.Date
+  priority          String    @default("Normal")
+  purpose           String?
+  status            String    @default("pending")
+  notes             String?   @db.Text
+  completedAt       DateTime?
+  beforeImages      Json?
+  afterImages       Json?
+  actualDuration    Int?
+  checkInTime       DateTime?
+  checkInLocation   Json?
+  breakMinutes      Int?      @default(0)
+  breakStartedAt    DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  company         Company              @relation("MachineAssignmentCompany", fields: [companyId], references: [id], onDelete: Cascade)
+  machineContract MachineContract?     @relation(fields: [machineContractId], references: [id], onDelete: SetNull)
+  technician      User                 @relation("MachineAssignmentTechnician", fields: [technicianId], references: [id])
+  assignedBy      User                 @relation("MachineAssignmentAssigner", fields: [assignedById], references: [id])
+  serviceEntries  MachineServiceEntry[] @relation("AssignmentServiceEntries")
+
+  @@index([companyId])
+  @@index([machineContractId])
+  @@index([technicianId])
+  @@map("machine_assignments")
+}
+
+model MachineBreakdown {
+  id                String    @id @default(cuid())
+  companyId         String
+  machineContractId String
+  reportedById      String
+  reportedAt        DateTime  @default(now())
+  issue             String    @db.Text
+  severity          String    @default("medium")
+  status            String    @default("open")
+  resolvedAt        DateTime?
+  resolutionNotes   String?   @db.Text
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  company         Company         @relation("MachineBreakdownCompany", fields: [companyId], references: [id], onDelete: Cascade)
+  machineContract MachineContract @relation(fields: [machineContractId], references: [id], onDelete: Cascade)
+  reportedBy      User            @relation("MachineBreakdownReporter", fields: [reportedById], references: [id])
+
+  @@index([companyId])
+  @@index([machineContractId])
+  @@map("machine_breakdowns")
+}
+
+model AmcHistory {
+  id              String   @id @default(cuid())
+  amcId           String?
+  companyId       String
+  event           String   // created | updated | deleted | status_changed | assigned | quarter_done | renewed
+  quarter         String?  // q1 | q2 | q3 | q4 (only for quarter events)
+  fromStatus      String?
+  toStatus        String?
+  performedById   String?
+  performedByName String?
+  metadata        Json?
+  note            String?  @db.VarChar(500)
+  createdAt       DateTime @default(now())
+
+  amc         Amc?    @relation(fields: [amcId], references: [id], onDelete: SetNull)
+  company     Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  performedBy User?   @relation(fields: [performedById], references: [id], onDelete: SetNull)
+
+  @@index([amcId])
+  @@index([companyId])
+  @@index([event])
+  @@index([createdAt])
+  @@map("amc_history")
+}
+
+model PaymentTerm {
+  id        String   @id @default(cuid())
+  companyId String
+  label     String
+  days      Int
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+}
+
+model TaxSlab {
+  id        String   @id @default(cuid())
+  companyId String
+  taxType   String
+  label     String
+  rate      Decimal  @db.Decimal(5, 2)
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, taxType])
+  @@map("tax_slabs")
+}
+
+model MaintenanceHistory {
+  id                  String    @id @default(cuid())
+  maintenanceRecordId String?
+  machineContractId   String?
+  companyId           String
+  event               String    // created | status_changed | assigned | renewed | expired | cancelled | completed | scheduled | notes_updated
+  fromStatus          String?
+  toStatus            String?
+  performedById       String?
+  performedByName     String?
+  metadata            Json?
+  note                String?   @db.VarChar(500)
+  createdAt           DateTime  @default(now())
+
+  maintenanceRecord MaintenanceRecord? @relation(fields: [maintenanceRecordId], references: [id], onDelete: Cascade)
+  machineContract   MachineContract?   @relation(fields: [machineContractId], references: [id], onDelete: Cascade)
+  company           Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  performedBy       User?              @relation(fields: [performedById], references: [id], onDelete: SetNull)
+
+  @@index([maintenanceRecordId])
+  @@index([machineContractId])
+  @@index([companyId])
+  @@index([event])
+  @@index([createdAt])
+  @@map("maintenancehistory")
+}

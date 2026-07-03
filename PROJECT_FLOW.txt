@@ -1,0 +1,1172 @@
+================================================================================
+         DUCTARCHITECT — COMPLETE PROJECT FLOW & USER GUIDE
+================================================================================
+Last Updated: April 21, 2026
+Project: DuctArchitect — HVAC Project Management SaaS
+
+================================================================================
+TABLE OF CONTENTS
+================================================================================
+1.  USER TYPES
+2.  SIGNUP FLOW (New Company Registration)
+3.  LOGIN FLOW
+4.  ONBOARDING FLOW (First-Time Admin)
+5.  ADMIN PANEL — WHAT CAN ADMIN DO (Step by Step)
+6.  HRMS FLOW — Admin Side
+7.  HRMS FLOW — Employee/Worker Side
+8.  WORKER PORTAL FLOW
+9.  MANAGER FLOW
+10. OLD USER vs NEW USER — Key Differences
+11. NOTIFICATION FLOW
+12. SUBSCRIPTION / PLAN FLOW
+13. COMPLETE USER JOURNEY MAP
+
+================================================================================
+1. USER TYPES
+================================================================================
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│  TYPE              │  WHERE THEY LOGIN        │  WHAT THEY DO           │
+├────────────────────┼──────────────────────────┼─────────────────────────┤
+│  Super Admin       │  /admin (separate panel) │  Manage all companies   │
+│  Company Admin     │  /auth/login             │  Full company control   │
+│  HR Admin          │  /auth/login             │  HRMS management        │
+│  Manager           │  /auth/login             │  Approve leaves, teams  │
+│  Employee (User)   │  /auth/login             │  Projects, attendance   │
+│  Worker            │  /workers/login          │  Field work, clock-in   │
+└─────────────────────────────────────────────────────────────────────────┘
+
+================================================================================
+2. SIGNUP FLOW — New Company Registration
+================================================================================
+
+STEP 1: User visits /auth/register
+  → Fills: First Name, Last Name, Email, Password, Company Name, Phone
+  → Selects: Country, Currency
+
+STEP 2: Email Verification
+  → System sends OTP to email
+  → User goes to /auth/verify-otp
+  → Enters OTP code
+  → Email gets verified ✓
+
+STEP 3: Plan Selection / Payment
+  → User is shown available plans (Free Trial / Paid)
+  → Free Trial: Direct access, no payment
+  → Paid Plan:
+      → Razorpay payment gateway opens
+      → User completes payment
+      → System verifies payment (/api/payment/verify-payment)
+      → Subscription activated
+
+STEP 4: First Login
+  → User is automatically logged in after verification/payment
+  → Redirected to /onboarding
+
+NOTE: The FIRST user of a company automatically becomes "admin" role.
+      All other users invited later get assigned roles by admin.
+
+================================================================================
+3. LOGIN FLOW
+================================================================================
+
+── ADMIN / EMPLOYEE LOGIN ──────────────────────────────────────────────────
+
+STEP 1: Go to /auth/login
+  → Enter Email + Password
+  → System checks: company active? plan valid? account active?
+
+STEP 2: If login success
+  → JWT token set in cookie/localStorage
+  → Redirect to /dashboard (admin)
+
+STEP 3: If issues
+  → "Account not verified" → redirect to /auth/verify-otp
+  → "Payment pending" → redirect to payment page
+  → "Account inactive" → show error
+
+── WORKER LOGIN ────────────────────────────────────────────────────────────
+
+STEP 1: Go to /workers/login
+  → Uses SEPARATE auth system (workerToken in localStorage)
+  → Enter Email + Password
+  → Gets back workerToken (JWT)
+
+STEP 2: Redirect to /workers/dashboard
+
+NOTE: Workers are different from admin users.
+      Workers use /workers/* routes and /api/workers/* APIs.
+      They are created by admin from the Users page.
+
+================================================================================
+4. ONBOARDING FLOW — First-Time Admin After Signup
+================================================================================
+
+After first login → /onboarding page appears
+
+STEP 1: Company Setup
+  → Company Name (pre-filled from signup)
+  → Company Logo upload
+  → Address, City, State, Country
+  → GST/Tax number
+  → Default Currency
+  → Unit System (Imperial / SI) ← affects HVAC calculations
+
+STEP 2: Invite Team (optional)
+  → Can skip or invite users by email
+  → Invited users receive email with login link
+
+STEP 3: Onboarding Complete
+  → Redirect to /dashboard
+  → First-time tutorial tips shown
+
+================================================================================
+5. ADMIN PANEL — COMPLETE FEATURE LIST (Step by Step)
+================================================================================
+
+After Login → /dashboard shows summary:
+  - Active Projects count
+  - Total Revenue
+  - Pending Invoices
+  - Low Stock alerts
+  - Recent Activities
+  - Worker Tracking map
+
+────────────────────────────────────────────────────────────────────────────
+A. PROJECTS MODULE (/projects)
+────────────────────────────────────────────────────────────────────────────
+
+Create Project (/projects/new):
+  → Fill: Project Name, Client, Location (GPS), Budget
+  → Select: Status, Priority, Unit System (Imperial/SI)
+  → Assign Manager
+  → Add Workflow Stages (milestones)
+  → System sends notification to assigned manager
+
+View Project (/projects/[id]):
+  → Stages & Tasks (Kanban/List view)
+  → Team Members assigned
+  → Files & Documents
+  → Inventory used
+  → HVAC Calculations linked
+  → Work Sessions (worker hours)
+  → Activity Log
+
+Bulk Upload:
+  → Download Excel template (/projects/template)
+  → Fill multiple projects
+  → Upload at /projects (bulk-upload button)
+  → Creates all projects at once with notifications
+
+────────────────────────────────────────────────────────────────────────────
+B. CRM / ENQUIRIES (/enquiries)
+────────────────────────────────────────────────────────────────────────────
+
+New Enquiry (/enquiries/new):
+  → Source (phone/email/web/referral)
+  → Client details
+  → Project type
+  → Budget range
+  → Unit System (Imperial/SI) ← set once, cannot change
+  → Assigned to sales person
+
+Convert Enquiry → Project:
+  → /enquiries/[id]/convert
+  → All client data + Unit System carried over to new project
+
+────────────────────────────────────────────────────────────────────────────
+C. INVOICES (/invoices)
+────────────────────────────────────────────────────────────────────────────
+
+Create Invoice (/invoices/new):
+  → Select Project → auto-fills client info
+  → Add line items (description, qty, rate)
+  → Tax, discount
+  → Due date, payment terms
+  → Send via email or download PDF
+
+Invoice Statuses: Draft → Sent → Partial → Paid → Overdue
+
+Bulk Upload:
+  → Download Excel template (/invoices/template)
+  → Contains project dropdown, item rows, auto-calculated amounts
+  → Upload all invoices at once
+
+────────────────────────────────────────────────────────────────────────────
+D. INVENTORY / CATALOG — FULL FLOW
+────────────────────────────────────────────────────────────────────────────
+
+OVERVIEW — How the 5 layers connect:
+
+  InventoryItem (Catalog)
+       │   "What kind of thing is it?"
+       ▼
+  Inventory (Stock Records)
+       │   "How many do we have and where did they come from?"
+       ▼
+  Procurement (Project-Level Reservation)
+       │   "How many do we need for this project / stage?"
+       ▼
+  Stock Out (Physical Issuance)
+       │   "We physically handed these items to the project site"
+       ▼
+  Project (Consumption Tracking)
+           "Items used, costs tracked"
+
+IMPORTANT: InventoryItem has NO quantity. It is just a catalog/master list.
+           Actual quantity lives in Inventory records (created when PO is received).
+
+── STEP 1: ITEMS CATALOG (/items) ──────────────────────────────────────────
+
+Purpose: Create a master list of all materials, tools, and equipment.
+         This is like a "product catalogue" — no stock quantity here.
+
+Fields on each Item:
+  → Name           (e.g. "Daikin Split AC 2TR")
+  → SKU            (optional unique code per company)
+  → Category       (see list below)
+  → Unit           (Pieces / Kg / Ft / Roll / Box / TR etc.)
+  → Capacity (TR)  (for AC systems — used in recommendations)
+  → Brand, Model, Specifications
+  → Min Stock      (alert threshold for low stock warning)
+  → Status         (Active / Inactive / Discontinued)
+  → Maintenance Template (optional — auto-creates maintenance records when
+                          item is added to a project)
+
+Item Categories (current):
+  - AC Systems      → Air conditioners, VRV, splits
+  - Ductwork        → Ducts, bends, transitions
+  - Fittings        → Connectors, flanges, clamps
+  - Insulation      → Foam, glass wool
+  - Controls        → Thermostats, BMS controllers
+  - Refrigerants    → R32, R410A etc.
+  - Equipment       → General equipment
+  - Tools           → Hand tools, power tools (consumable use)
+  - Hardware        → Bolts, screws, brackets
+  - Returnable      → SEE SECTION D2 BELOW (tools/machines that come back)
+
+Bulk Upload: Download template → fill Excel → upload → creates all items at once
+
+── STEP 2: SUPPLIERS (/suppliers) ──────────────────────────────────────────
+
+Purpose: Maintain a vendor list. Suppliers are linked to POs and Inventory.
+  → Company name, contact, email, address, GST number
+  → Used when creating Purchase Orders
+
+── STEP 3: PURCHASE ORDERS (/purchase-orders) ──────────────────────────────
+
+Purpose: Formally order items from a supplier.
+
+PO Statuses:  Draft → Submitted → Partially Received → Received → Cancelled
+
+Flow:
+  STEP 3a: Create PO
+    → Select Supplier
+    → Add items (from InventoryItem catalog)
+    → Set quantity, unit price per item
+    → Set expected delivery date
+    → System auto-generates PO number (unique per company)
+
+  STEP 3b: Receive PO (/purchase-orders/[id]/receive)
+    → When goods physically arrive → mark items as received
+    → System creates Inventory records for received items:
+        Inventory record = { inventoryItemId, supplierId, poId,
+                             quantity (received), unitPrice, serialNumber }
+    → PO status auto-updates:
+        All items received → "Received"
+        Some items received → "Partially Received"
+
+  KEY POINT: Inventory records are ONLY created when PO is received.
+             Until received, there is no stock.
+
+── STEP 4: INVENTORY (/inventory) ──────────────────────────────────────────
+
+Purpose: Shows real-time stock levels. One InventoryItem can have multiple
+         Inventory records (different batches, suppliers, prices).
+
+Key Fields on each Inventory record:
+  → inventoryItemId  → which catalog item
+  → supplierId       → which supplier delivered this batch
+  → poId             → which PO created this batch
+  → quantity         → current available stock
+  → blockQty         → reserved for a procurement (not yet issued)
+  → unitPrice        → cost per unit of this batch
+  → serialNumber     → comma-separated serial numbers (for tracked items)
+  → isSoldOut        → true when quantity = 0
+
+Available Quantity Calculation (real-time):
+  availableQty = inventory.quantity − effective blockQty
+  (blockQty is reserved by procurements using LIFO priority — later
+   procurements block first, older ones see more available)
+
+Tabs in Inventory page:
+  → "AC Systems" tab  → shows AC units with capacity info
+  → "Other Items" tab → all other categories
+  → Low Stock alert   → items below minStock threshold
+
+── STEP 5: PROCUREMENT (inside Project Stages) ─────────────────────────────
+
+Purpose: Per-project, per-stage material planning and reservation.
+         "For Stage 3 (Equipment Procurement) of Project X, I need 5 AC units."
+
+Created from: inside a project's workflow stage view
+
+ProcurementItem Fields:
+  → inventoryItemId    → which item
+  → requiredQuantity   → how many needed
+  → availableQuantity  → calculated from current inventory stock
+  → blockedQuantity    → how many reserved from inventory for this project
+  → usedQuantity       → how many actually issued via stock out
+  → remainingQuantity  → requiredQty − (blockedQty + usedQty)
+  → status             → "pending" (remainingQty > 0) / "completed"
+  → blockedAt          → timestamp (used for LIFO priority across projects)
+
+Flow:
+  1. Add procurement items for the stage (what you need)
+  2. System shows availableQty from inventory
+  3. Set blockedQty to reserve that stock for this project
+  4. Procurement status = "pending" until all items issued
+  5. When stock out happens, usedQty increases, remainingQty decreases
+  6. When remainingQty = 0 → item status = "completed"
+  7. When ALL items completed → Procurement status = "completed"
+
+── STEP 6: STOCK OUT (/stock-out) ───────────────────────────────────────────
+
+Purpose: Record the physical issuance of items to a project site.
+         This is the point where inventory quantity actually decreases.
+
+Flow:
+  1. Select Project
+  2. Select items from inventory (can optionally link to a procurement item)
+  3. Enter quantity to issue
+  4. Enter serial numbers (if applicable)
+  5. System deducts quantity from inventory records (FIFO — oldest batch first)
+  6. If serial numbers: those inventory records marked isSoldOut = true
+  7. StockOut record saved with: projectId, issuedById, issuedAt
+  8. StockOutItem records saved: one per inventory batch used
+  9. Linked procurement item's usedQty updated
+
+Stock Out fields per item:
+  → inventoryId        → which inventory batch issued from
+  → procurementItemId  → (optional) links to procurement
+  → quantity           → how many issued
+  → serialNumber       → comma-separated SNs issued
+  → supplierId         → supplier info (from inventory)
+  → remarks
+
+Receipts: Upload proof-of-delivery documents to any stock out record
+
+── STEP 7: PROJECT INVENTORY (/projects/[id]) ──────────────────────────────
+
+Purpose: Bill of Materials (BOM) — list of items selected for a project,
+         with pricing, discounts, and quantities.
+
+  → Add InventoryItems to a project (with qty, unit price, discount)
+  → totalPrice auto-calculated after discount
+  → If item has MaintenanceTemplate → maintenance records auto-created
+  → Used for project cost tracking and invoicing reference
+
+── COMPLETE FLOW EXAMPLE ────────────────────────────────────────────────────
+
+  "Office AC Installation — 2 Daikin 2TR Units"
+
+  1. ITEMS:    Create "Daikin Split AC 2TR" in catalog (category: AC Systems)
+  2. SUPPLIER: Add "Daikin India" as supplier
+  3. PO:       Create PO for 5 units @ ₹45,000 each → Submit to supplier
+  4. RECEIVE:  Goods arrive → Receive PO → Inventory record created (qty=5)
+  5. PROJECT:  Create project "Office AC Installation"
+  6. PROCURE:  In stage "Equipment" → Add procurement item: Daikin 2TR, need=2
+               → Block qty=2 from inventory (availableQty was 5, now 3 visible)
+  7. STOCK OUT: Issue 2 units to project, serial nos SN001, SN002
+               → Inventory qty: 5 → 3 (2 issued)
+               → ProcurementItem: usedQty=2, remainingQty=0, status=completed
+               → StockOutItem records saved with SNs
+  8. RESULT:   Inventory shows 3 in stock. Project has 2 units issued.
+
+════════════════════════════════════════════════════════════════════════════
+D2. RETURNABLE ITEMS — PLANNED FEATURE
+════════════════════════════════════════════════════════════════════════════
+
+WHY RETURNABLE IS DIFFERENT FROM ALL OTHER CATEGORIES:
+────────────────────────────────────────────────────────
+  Regular items (AC unit, pipe, refrigerant):
+    → Issued to project → permanently consumed → qty never comes back
+
+  Returnable items (drill machine, hammer, ladder, scaffolding, test meter):
+    → Issued to project → BORROWED → comes back to warehouse → qty restored
+
+  RULE: When a Returnable item is stock-out to a project, inventory qty
+        decreases. When it is RETURNED, inventory qty is RESTORED.
+
+HOW TO IDENTIFY RETURNABLE ITEMS:
+────────────────────────────────────────────────────────
+  → Category field on InventoryItem = "Returnable"
+  → No extra DB field needed — category alone is the signal
+  → Returnable items should NOT be treated as consumables in reports
+
+FULL RETURNABLE ITEM FLOW:
+────────────────────────────────────────────────────────
+
+  STEP 1 — CREATE ITEM
+    → Go to /items → Add New Item
+    → Category = "Returnable"
+    → e.g. "Bosch Drill Machine GBH 2-28", Unit = "Pieces"
+    → Add to inventory via PO (same as any item)
+
+  STEP 2 — ISSUE TO PROJECT (Stock Out — same as regular)
+    → /stock-out → Select project, select drill machine, qty=1
+    → Inventory qty: 3 → 2
+    → Item is now "On Site" at the project
+
+  STEP 3 — RETURN FROM PROJECT (NEW — Stock Return)
+    → /stock-out → Click "Return Items" on the issued Returnable item
+    → OR go to /stock-return → New Return
+    → Select: which project, which items, how many returned
+    → Condition: Good / Damaged
+    → Remarks (optional)
+    → System restores inventory qty: 2 → 3
+    → StockReturn record saved
+
+  STEP 4 — TRACKING
+    → Inventory view for Returnable items shows 3 columns:
+        In Stock  | On Site  | Total
+           3     |    0     |   3
+    → "On Site" = total issued − total returned (per item, across all projects)
+    → Can see which project currently has which returnable items
+
+DB MODELS NEEDED (New):
+────────────────────────────────────────────────────────
+  StockReturn
+    id, projectId, companyId, returnedById, returnedAt
+
+  StockReturnItem
+    id, stockReturnId
+    stockOutItemId    → references original StockOutItem (knows what was issued)
+    inventoryId       → which inventory batch to restore
+    quantity          → how many returned
+    condition         → "good" | "damaged"
+    remarks
+
+  On save: inventory.quantity += returnedQty   (restores the stock)
+
+KEY BUSINESS RULES FOR RETURNABLE ITEMS:
+────────────────────────────────────────────────────────
+  1. Can only return what was issued (quantity ≤ original stockOutItem.quantity)
+  2. Partial returns allowed (return 1 of 3 issued)
+  3. Damaged items returned but flagged — admin decides to repair or write off
+  4. A Returnable item can be issued to multiple projects simultaneously
+     (as long as stock qty allows)
+  5. Procurement blocking works same as regular — blockQty reserves stock
+  6. In reports: Returnable items should show "On Site" count separately
+     from consumed items
+
+────────────────────────────────────────────────────────────────────────────
+E. HVAC / CALCULATIONS
+────────────────────────────────────────────────────────────────────────────
+
+Premium Calculator (/premium-calculator):
+  → Create calculation project
+  → Add spaces (rooms)
+  → Enter dimensions, occupancy, orientation
+  → System calculates: cooling load, heating load, TR, airflow
+  → Export summary PDF
+  → Link to main project
+
+Heat Load Calculator (/heat-load-calculator):
+  → Quick standalone calculation
+
+────────────────────────────────────────────────────────────────────────────
+F. ACCOUNTS MODULE (/accounts)
+────────────────────────────────────────────────────────────────────────────
+
+Chart of Accounts → Ledgers → Vouchers → Reports
+
+Banking: Link bank accounts, record transactions
+Reconciliation: Match bank statement with books
+Financial Statements: Balance Sheet, P&L, Trial Balance
+Tally Integration: Export/import data to Tally
+Statutory: GST, TDS masters
+
+────────────────────────────────────────────────────────────────────────────
+G. USERS MANAGEMENT (/users)
+────────────────────────────────────────────────────────────────────────────
+
+Admin can:
+  → Invite new users (sends email)
+  → Assign roles: admin / hr_admin / manager / employee / worker
+  → Set employee details for HRMS (if worker)
+  → Activate / Deactivate users
+  → View login history
+
+Roles and what they see:
+  - admin: Everything
+  - hr_admin: HRMS module + limited project view
+  - manager: Their team, leave approvals, attendance
+  - employee: Their projects, tasks, attendance
+  - worker: Worker portal only (separate login)
+
+================================================================================
+6. HRMS FLOW — ADMIN / HR_ADMIN SIDE
+================================================================================
+
+── SETUP (One-Time) ────────────────────────────────────────────────────────
+
+Step 1: Go to /hrms/employees
+  → All users with employee data show here
+  → Click employee → Set:
+      - Employee ID
+      - Department
+      - Designation
+      - Manager Assigned
+      - Shift Start/End (e.g. 09:30 / 18:30)
+      - Office Latitude/Longitude (for GPS validation)
+      - Office Radius (meters, e.g. 100m)
+      - Salary Structure
+
+Step 2: Go to /hrms/leaves → Leave Types
+  → Create leave types: CL (Casual), SL (Sick), PL (Paid), LWP, WFH
+  → Set max days per year for each type
+
+Step 3: Go to /hrms/leaves → Leave Balances
+  → Assign leave balance to each employee per year
+  → E.g. Employee A: CL=12, SL=6, PL=15 for year 2026
+
+Step 4: Go to /hrms/roles
+  → Create job roles/designations used across the company
+
+── DAILY OPERATIONS ────────────────────────────────────────────────────────
+
+Attendance Tracking (/hrms/attendance):
+  → View all employees check-in/check-out for any date range
+  → Filter by employee or date
+  → See: check-in time, check-out time, work hours, status
+  → Status types:
+      - present   = Checked in within office radius
+      - late       = Checked in after shift start time
+      - absent     = No check-in
+      - on_leave   = Approved leave on that day
+      - pending_approval = Outside office check-in, needs admin OK
+      - half_day  = Half day marked
+      - missed_logout = Checked in but forgot to check out
+      - work_from_home = WFH day
+
+Outside Office Approval (on same /hrms/attendance page):
+  → Orange section appears when employees check-in outside office
+  → Admin sees: Employee Name, Date, Check-in Time, GPS Location (map link), IP
+  → Admin clicks Approve → status becomes "present"
+  → Admin clicks Reject → status becomes "absent"
+  → Employee gets notified either way
+
+Leave Management (/hrms/leaves):
+  → See all leave requests from all employees
+  → Filter by status (pending/approved/rejected)
+  → Approve / Reject / Request Clarification
+  → On approval:
+      - Leave balance auto-deducted
+      - Employee notified
+
+Payroll (/hrms/payroll):
+  → Select Month + Year
+  → Click "Process Payroll"
+  → Confirm dialog appears (no browser popup!)
+  → System generates payslips for all active employees
+  → Based on salary structure + attendance + leaves
+
+HRMS Reports (/hrms/reports):
+  Tab 1: Employee Master List → all employees
+  Tab 2: Leave Summary → all leave applications
+  Tab 3: Late Login Report → who came late, by how many minutes
+  Tab 4: Leave Statistics → breakdown by type, by employee, balance summary
+  Tab 5: Outside Office Logins → all outside-office attendance with approval status
+  Tab 6: Payroll Register → salary breakdown per employee
+
+Manager Dashboard (/hrms/manager-dashboard):
+  → Managers see ONLY their team
+  → Pending leave requests to approve
+  → Today's team attendance summary
+
+── AUTOMATED / CRON JOBS ───────────────────────────────────────────────────
+
+Missed Logout Detection (runs at 11 PM daily):
+  → Cron: /api/cron/hrms/missed-logout
+  → Finds employees who checked in but not out
+  → Marks them: status = "missed_logout"
+  → Notifies: employee (warning) + all admins (warning)
+
+Invoice Overdue (runs daily):
+  → Cron: /api/cron/invoices/mark-overdue
+  → Auto-marks invoices past due date as "Overdue"
+
+================================================================================
+7. HRMS FLOW — EMPLOYEE SIDE (Admin Panel Login)
+================================================================================
+
+Employees with role "employee" or "manager" log in at /auth/login
+
+What they can access:
+  → Their projects and tasks
+  → Their own attendance (/hrms/attendance shows only their records)
+  → Leave requests
+
+Leave Request (Employee):
+  Step 1: Admin panel → HRMS → Leaves → "Apply Leave" button
+          OR Worker portal → /workers/leaves → "Apply Leave"
+  Step 2: Select: Leave Type, From Date, To Date, Reason
+  Step 3: Submit
+  Step 4: Manager/Admin gets notification
+  Step 5: Employee gets notification when approved/rejected
+
+Attendance (Employee in Admin Panel):
+  → Employee uses /hrms/attendance POST checkin/checkout
+  → OR uses /attendance/clock-in and /attendance/clock-out
+  → GPS captured automatically
+  → If outside 100m from office → status = "pending_approval"
+
+================================================================================
+8. WORKER PORTAL FLOW (/workers/*)
+================================================================================
+
+Workers are field staff. They have a SEPARATE portal.
+They login at: /workers/login (different from admin /auth/login)
+
+── WORKER DAILY FLOW ───────────────────────────────────────────────────────
+
+Morning:
+  1. Open /workers/dashboard
+  2. See today's attendance status
+  3. See assigned projects
+  4. See leave balances
+
+Clock In:
+  → /workers/sessions → Clock In button
+  → Selects Project
+  → GPS captured
+  → If inside office radius → status = "present"
+  → If outside → status = "pending_approval" + admin notified
+
+Work During Day:
+  → Can take breaks: /workers/sessions → Break button
+  → Can update task status
+  → Can track location: /workers/projects/[id]/location
+
+Clock Out:
+  → /workers/sessions → Clock Out button
+  → System calculates total work hours
+  → Session saved
+
+Leave Request (from Worker Portal):
+  → /workers/leaves
+  → See leave balances (CL: 5/12, SL: 2/6 etc.)
+  → Click "Apply Leave"
+  → Fill form (inline error validation, no popup alerts)
+  → Admin/Manager notified
+  → Status shows on same page: pending/approved/rejected
+
+Worker Nav Menu:
+  - Dashboard     → Overview + HRMS cards
+  - Check In/Out  → Clock in/out for projects
+  - Projects      → Assigned projects
+  - Time Tracking → Work session history
+  - Attendance    → Attendance history
+  - Leaves        → Leave requests (NEW)
+  - Profile       → Personal details
+
+Worker Dashboard HRMS Cards (4 cards):
+  Card 1: Today's Attendance
+    → Check-in time, check-out, status, work hours
+    → "Outside office" indicator if applicable
+  Card 2: This Month
+    → Number of present days
+    → Absent / On Leave / Pending counts
+  Card 3: Leave Balance
+    → Each leave type: remaining/total
+    → E.g. CL: 8/12, SL: 4/6
+  Card 4: Leave Requests
+    → Last 3 leave applications with status badges
+
+================================================================================
+9. MANAGER FLOW
+================================================================================
+
+Managers log in at /auth/login with role = "manager"
+
+What Manager Can Do:
+  → View /hrms/manager-dashboard
+      - See pending leave requests from their team
+      - See today's team attendance
+  → Approve / Reject leaves for their team
+      - Click Approve/Reject → Confirms in dialog → Employee notified
+  → View team projects and progress
+  → Cannot access payroll or company settings
+
+When manager approves leave:
+  → Leave balance of employee auto-deducted
+  → Attendance marked as "on_leave" for those dates
+  → Employee gets in-app notification
+
+================================================================================
+10. OLD USER vs NEW USER — KEY DIFFERENCES
+================================================================================
+
+── NEW USER (Signed up fresh) ──────────────────────────────────────────────
+
+  ✓ Goes through /onboarding after first login
+  ✓ Sets up company details, logo, preferences
+  ✓ Chooses unit system (Imperial / SI)
+  ✓ Starts with empty data
+  ✓ Gets free trial (14 days or plan-based)
+  ✓ HRMS starts fresh — needs to:
+      1. Add employees (/hrms/employees)
+      2. Create leave types (/hrms/leave-types)
+      3. Set leave balances per employee
+      4. Set office location on employee profile
+      5. Then employees can start clocking in/out
+
+── OLD USER (Already using system) ─────────────────────────────────────────
+
+  ✓ Skips onboarding (already done)
+  ✓ Logs in → directly to /dashboard
+  ✓ All existing data intact (projects, invoices, clients)
+  ✓ HRMS for old users:
+      → If HRMS was already set up: attendance/leaves work as before
+      → If HRMS was NOT set up before:
+          - Same setup steps as new user
+          - No impact on existing project/invoice data
+          - New tables (hrms_attendance, leave_applications etc.) start empty
+      → New features automatically available:
+          - Worker portal /workers/leaves page (NEW)
+          - Outside Office Login Report in reports
+          - Worker Dashboard HRMS cards
+          - Missed logout cron (runs automatically every night)
+          - Inline form errors (no browser popups anywhere)
+
+── HRMS: TWO ATTENDANCE TABLES ─────────────────────────────────────────────
+
+  IMPORTANT: There are TWO separate attendance systems!
+
+  Table 1: hrms_attendance
+    → Used by Admin/HR portal (/hrms/attendance)
+    → Used by HRMS check-in/check-out
+    → Used in all HRMS reports
+    → Used for missed logout cron
+    → Approval status stored here
+
+  Table 2: user_work_sessions (and attendance table)
+    → Used by Worker portal (/workers/sessions)
+    → Clock In/Out for project-based work
+    → Tracks time per project
+    → Used for project-level reporting
+    → NOT the same as HRMS attendance
+
+  BOTH systems exist independently.
+  A worker clocking in for a project ≠ HRMS check-in.
+  HRMS check-in is for daily office attendance.
+
+================================================================================
+11. NOTIFICATION FLOW
+================================================================================
+
+Every important action triggers in-app notifications:
+
+  ACTION                              → WHO GETS NOTIFIED
+  ──────────────────────────────────────────────────────────────────
+  New project created                 → Assigned Manager
+  Worker assigned to project          → That Worker
+  Leave submitted                     → All Admins/Managers (except applicant)
+  Leave approved                      → Employee
+  Leave rejected                      → Employee (with reason)
+  Outside office login                → All Admins
+  Missed logout detected (11 PM)      → Employee + All Admins
+  Invoice due soon                    → Admin
+  Invoice overdue (auto)              → Admin
+  New purchase order                  → Relevant team
+  Task assigned to worker             → That Worker
+
+Notification Channels:
+  → In-App: Bell icon in header, /notifications page
+  → Push Notifications: Firebase (if FCM token registered)
+  → Worker Portal: /workers/notifications page
+
+================================================================================
+12. SUBSCRIPTION / PLAN FLOW
+================================================================================
+
+Plans:
+  → Free Trial (14 days, full access)
+  → Starter / Professional / Enterprise (paid)
+
+After Trial Expires:
+  → User can still login
+  → Access limited based on plan
+  → Upgrade prompt shown on restricted features
+
+Payment via Razorpay:
+  → Indian payment gateway
+  → Card / UPI / NetBanking
+  → After payment → subscription auto-activated
+  → Webhook confirms payment
+
+Plan Limits:
+  → Max Users
+  → Max Projects
+  → Feature access (AI, Accounts, HRMS etc.)
+  → Each feature checks PlanWarningDialog before opening
+
+================================================================================
+13. COMPLETE USER JOURNEY MAP
+================================================================================
+
+[NEW COMPANY ADMIN]
+        │
+        ▼
+  /auth/register ──→ Fill signup form
+        │
+        ▼
+  /auth/verify-otp ──→ Enter email OTP
+        │
+        ▼
+  Plan Selection ──→ Free Trial OR Pay via Razorpay
+        │
+        ▼
+  /onboarding ──→ Company setup (logo, address, unit system)
+        │
+        ▼
+  /dashboard ──→ Main admin panel
+        │
+        ├──→ PROJECTS: Create → Assign workers → Track progress
+        │
+        ├──→ CRM: Enquiries → Convert to Project
+        │
+        ├──→ INVOICES: Create → Send → Track payments
+        │
+        ├──→ INVENTORY: Items → PO → Receive → Stock Out to projects
+        │
+        ├──→ ACCOUNTS: Ledgers → Vouchers → Reports
+        │
+        ├──→ HVAC CALC: Premium Calculator → Spaces → Export PDF
+        │
+        ├──→ USERS: Invite team → Assign roles
+        │           │
+        │           ├──→ Role: manager  → Gets /hrms/manager-dashboard
+        │           ├──→ Role: hr_admin → Gets full HRMS access
+        │           └──→ Role: worker   → Gets /workers/* portal
+        │
+        └──→ HRMS SETUP:
+                    │
+                    ├── 1. Add Employees (set shift, office GPS, department)
+                    ├── 2. Create Leave Types (CL/SL/PL/LWP/WFH)
+                    ├── 3. Assign Leave Balances per employee per year
+                    └── 4. HRMS is live!
+                              │
+                              ├──→ Employees check-in → hrms_attendance updated
+                              ├──→ Outside office? → Admin approval popup
+                              ├──→ Leaves requested → Manager approves
+                              ├──→ 11 PM cron → Missed logout detection
+                              ├──→ Month end → Process Payroll
+                              └──→ Reports: Late Login / Leave Stats / Outside Office
+
+
+[WORKER] ──────────────────────────────────────────────────────────────────
+        │
+        ▼
+  /workers/login ──→ Enter credentials
+        │
+        ▼
+  /workers/dashboard
+        │
+        ├── HRMS Cards: Today status | Monthly | Leave Balance | Leave Requests
+        │
+        ├── PROJECTS: View assigned projects
+        │
+        ├── /workers/sessions: Clock In (GPS captured) → Work → Clock Out
+        │
+        ├── /workers/attendance: View attendance history
+        │
+        ├── /workers/leaves: Apply leave, view status, leave balance
+        │
+        └── /workers/notifications: See all alerts
+
+
+[MANAGER] ─────────────────────────────────────────────────────────────────
+        │
+        ▼
+  /auth/login ──→ Role: manager
+        │
+        ▼
+  /hrms/manager-dashboard
+        │
+        ├── Pending Leave Requests → Approve / Reject
+        ├── Today's Team Attendance
+        └── Redirect to /hrms/leaves for full list
+
+
+[EMPLOYEE] (Admin portal user) ────────────────────────────────────────────
+        │
+        ▼
+  /auth/login ──→ Role: employee
+        │
+        ▼
+  /dashboard (limited view)
+        │
+        ├── See their assigned projects/tasks
+        ├── Apply for leave via HRMS → Leave Management
+        └── View their own attendance
+
+
+================================================================================
+14. MAINTENANCE MODULE FLOW (Auto-Scheduled from Stock Out)
+================================================================================
+Last Updated: April 24, 2026
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+OVERVIEW
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+The maintenance module automatically tracks preventive maintenance for HVAC
+equipment installed at client sites. When an item is stocked out to a project,
+the system auto-schedules maintenance based on the item's maintenance template
+and sends a reminder email to the client 7 days before the due date.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 1 — SETUP: Link Maintenance Template to Inventory Item
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  WHERE: Catalog & Procurement → Inventory Items → Add/Edit Item
+
+  Admin assigns a Maintenance Template to an Inventory Item.
+  Example:
+    - Item: "AC Unit 2-Ton"
+    - Template: "AC Annual Service"
+        → frequency: yearly
+        → tasks: ["Check refrigerant", "Clean filters", "Check compressor"]
+        → priority: high
+        → estimatedDuration: 120 min
+
+  DATABASE:
+    InventoryItem.maintenanceTemplateId → links to MaintenanceTemplate
+
+  Maintenance Templates can be:
+    • Global (companyId = null)  — pre-loaded master templates
+    • Company-specific (companyId = yourId) — created by your company
+
+  TEMPLATE FREQUENCY OPTIONS:
+    daily / weekly / monthly / quarterly / yearly / custom (N days)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 2 — TRIGGER: Stock Out an Item to a Project
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  WHERE: Catalog & Procurement → Stock Out → Create Stock Out
+
+  Admin/Manager selects:
+    - Project  (e.g. "Raj House HVAC Installation")
+    - Items to stock out  (e.g. "AC Unit 2-Ton", qty: 1)
+
+  WHAT HAPPENS INTERNALLY (POST /api/stock-out):
+    1. Inventory quantity is reduced (FIFO logic for non-serialized items)
+    2. Serial-numbered items are marked as isSoldOut = true
+    3. StockOut record is created in DB
+    4. StockOutItem record is created (stockOutItem.id saved)
+    5. System checks: does this item have a maintenanceTemplateId?
+       → YES → calls createMaintenanceTasksAndRecords()
+       → NO  → skip, continue normally
+
+  AUTO-MAINTENANCE CREATION (createMaintenanceTasksAndRecords):
+    For each stocked item that has a maintenance template:
+      - Fetches template from InventoryItem → MaintenanceTemplate
+      - Calculates scheduledDate:
+          e.g. frequency = "yearly" → scheduledDate = today + 1 year
+          e.g. frequency = "monthly" → scheduledDate = today + 1 month
+          e.g. frequency = "custom", frequencyDays = 45 → today + 45 days
+      - Creates MaintenanceRecord with:
+          status:              "scheduled"
+          scheduledDate:       calculated date
+          inventoryItemId:     the item
+          projectId:           the project
+          maintenanceTemplateId: the template
+          stockOutItemId:      the StockOutItem that triggered this
+          companyId:           your company
+
+  RESULT: MaintenanceRecord created automatically. Admin does not need to
+          manually schedule it. One record is created per unit stocked out.
+          (If qty = 3, then 3 maintenance records are created.)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 3 — VIEW: Maintenance Records on Maintenance Page
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  WHERE: Operations → Maintenance
+
+  Page URL: /maintenance
+
+  The page has 3 TABS:
+
+  ┌─────────────────────────────────────────────────────────────────────┐
+  │  TAB 1: BY CLIENT  (DEFAULT — shown first)                         │
+  │  TAB 2: PROJECT MAINTENANCE                                         │
+  │  TAB 3: INDIVIDUAL MAINTENANCE                                      │
+  └─────────────────────────────────────────────────────────────────────┘
+
+  ── TAB 1: BY CLIENT ──────────────────────────────────────────────────
+
+  Tree structure (collapsible rows):
+
+  ▶ Mitesh  [1 project · 1 record]         ← CLIENT (Level 1, purple row)
+    ▶ PKKK  [Pending]                       ← PROJECT (Level 2, blue row)
+      ▶ My Item For AC System (1 record)    ← INVENTORY ITEM (Level 3, gray row)
+        ▶ My Item For AC System  Pending  Critical  —  — ← MAINTENANCE RECORD (Level 4)
+          ▶ Annual Service Schedule  Scheduled  ...  ← ITEM SCHEDULE (Level 5)
+              ✓ Check refrigerant  Pending  — Assign   ← TASK (Level 6)
+              ✓ Clean filters      Pending  — Assign
+              ✓ Check compressor   Pending  — Assign
+
+  Each level is COLLAPSIBLE. Click the ▶ arrow to expand.
+
+  Actions on Maintenance Record row:
+    👁  View    → Opens full maintenance details dialog
+    ✏  Edit    → Opens edit dialog (change status, date, assign worker)
+
+  Actions on Task row:
+    [Status dropdown]  → Change task status (Pending / In Progress / Completed)
+    [Assign button]    → Assign task to a specific worker
+
+  ── TAB 2: PROJECT MAINTENANCE ────────────────────────────────────────
+
+  Same tree structure but grouped by Project (not Client):
+
+  ▶ PKKK (Project)
+    ▶ My Item For AC System
+      ▶ My Item For AC System  Pending  Critical  ...
+          (same nested structure)
+
+  ── TAB 3: INDIVIDUAL MAINTENANCE ─────────────────────────────────────
+
+  Maintenance records NOT linked to any project.
+  (Manually created maintenance for standalone equipment.)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 4 — REMINDER: 7-Day Email Notification (Cron Job)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  FILE: lib/cron/maintenance-reminders.cron.js
+  RUNS: Every day at 8:00 AM
+  REGISTERED IN: server.js (auto-starts with production server)
+
+  WHAT IT DOES:
+    1. Finds all MaintenanceRecords where:
+         - status = "scheduled" OR "pending"
+         - scheduledDate is between TODAY and TODAY + 7 days
+         - notificationSentAt = null  (not yet notified)
+         - projectId is set  (has a client)
+
+    2. For each record found:
+         a) Gets project.clientEmail and project.clientName
+         b) Sends HTML email to the client:
+              Subject: "Maintenance Reminder: AC Unit 2-Ton — 15 May 2026"
+              Body: Equipment name, project name, scheduled date, contact info
+         c) Creates in-app notifications for all admin/manager users:
+              Title: "Maintenance Due Soon"
+              Message: "AC Unit 2-Ton for client Mitesh is scheduled on 15 May"
+              Link: /maintenance
+         d) Sets notificationSentAt = NOW on the MaintenanceRecord
+              → This prevents duplicate emails on future cron runs
+
+  NOTE: If clientEmail is not set on the project, email is skipped but
+        the admin in-app notification is still sent.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+COMPLETE FLOW DIAGRAM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  [Admin links Template to Item]
+          │
+          ▼
+  [Stock Out: Item issued to Project]
+          │
+          ▼  (auto, same request)
+  [MaintenanceRecord created]
+  status=scheduled, scheduledDate=today+frequency
+  linked to: project, inventoryItem, template, stockOutItem
+          │
+          ▼  (every day at 8 AM)
+  [Cron checks: scheduledDate within 7 days?]
+          │
+    ┌─────┴─────┐
+   YES          NO
+    │            └── skip
+    ▼
+  [Email sent to client]  +  [In-app notification to admins]
+          │
+          ▼
+  [notificationSentAt = NOW]  ← prevents duplicate sends
+          │
+          ▼
+  [Admin sees record on /maintenance → By Client tab]
+  [Can view, edit, complete, assign workers to tasks]
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+DATABASE TABLES INVOLVED
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  inventory_items         ← Has maintenanceTemplateId FK
+  maintenance_templates   ← Defines frequency, tasks, priority, type
+  stock_outs              ← Parent record of the stock-out event
+  stock_out_items         ← Each item stocked out (has inventoryId, qty)
+  maintenance_records     ← Auto-created on stock out
+      - inventoryItemId       → which item
+      - maintenanceTemplateId → which template was used
+      - projectId             → which project (links to client)
+      - stockOutItemId        → which stock-out triggered this (NEW field)
+      - scheduledDate         → auto-calculated from template frequency
+      - notificationSentAt    → set when reminder email was sent (NEW field)
+      - status                → scheduled / in_progress / completed / overdue
+  item_maintenances       ← Child records (individual schedules within a record)
+  notifications           ← In-app notifications for admin/manager
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+KEY FILES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  app/api/stock-out/route.ts                     ← Triggers maintenance creation on POST
+  lib/utils/maintenance-scheduler.ts             ← createMaintenanceTasksAndRecords()
+                                                    calculateNextMaintenanceDate()
+  app/api/maintenance/client-view/route.ts       ← API for client-grouped data
+  lib/cron/maintenance-reminders.cron.js         ← Daily 8AM reminder cron
+  app/(admin)/maintenance/page.tsx               ← Maintenance UI with 3 tabs
+  components/maintenance/client-grouped-maintenance.tsx  ← By Client tab tree table
+  components/maintenance/project-grouped-maintenance.tsx ← Project tab tree table
+  prisma/migrations/add_maintenance_fields.sql   ← SQL to add stockOutItemId,
+                                                    notificationSentAt columns
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SETUP CHECKLIST (For This Feature to Work)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  □  1. Run SQL migration:
+          Execute prisma/migrations/add_maintenance_fields.sql on your MySQL DB
+          Then run: npm run db:generate
+
+  □  2. Create Maintenance Templates:
+          Operations → Maintenance → (or via Catalog settings)
+          Set: name, frequency, tasks (JSON array), priority, type
+
+  □  3. Link Templates to Inventory Items:
+          Catalog & Procurement → Inventory → Edit Item → Select Template
+
+  □  4. Add clientEmail to Projects:
+          Projects → Edit Project → Client Email field
+          (Required for reminder emails to be sent)
+
+  □  5. Stock Out items to projects as usual:
+          Procurement → Stock Out → Create
+          Maintenance records auto-created in background.
+
+  □  6. Verify on Maintenance page → By Client tab:
+          Records should appear under the correct client/project.
+
+  □  7. Cron runs automatically at 8 AM in production (server.js loads it).
+          To test manually: call processMaintenanceReminders() from the module.
+
+================================================================================
+END OF DOCUMENT
+================================================================================

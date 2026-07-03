@@ -1,0 +1,441 @@
+================================================================================
+  UNIT SYSTEM — Complete Guide (How It Works + How to Verify)
+  Project: DuctArchitect
+  Last Updated: 2026-04-15
+================================================================================
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PART 1 — THE GOLDEN RULE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  DATABASE always stores in IMPERIAL (ft, sqft, cuft, °F, gr/lb, CFM, in, mm)
+  DISPLAY shows in the unit the user chose (SI or Imperial)
+
+  This means:
+  • User enters data in SI  → we convert to Imperial before saving
+  • User loads saved data   → we convert Imperial → SI before showing
+  • User is in Imperial     → no conversion needed (store = display)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PART 2 — WHERE UNIT SYSTEM IS STORED
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Level 1: Settings Page (Company)
+  ─────────────────────────────────
+  URL    : /settings
+  DB     : companies.unitSystem  ("SI" or "Imperial")
+  Effect : New projects created after this setting will use this as default.
+           Does NOT change existing projects.
+
+  Level 2: Project (locked per project)
+  ──────────────────────────────────────
+  DB     : projects.unitSystem  ("SI" or "Imperial")
+  API    : GET /api/projects/:id  → returns resolved unitSystem
+  Rule   : Once a project has unitSystem set, company setting cannot override it.
+           If project has no unitSystem, it inherits from company (and saves it).
+
+  Priority order: Project unitSystem  →  Company unitSystem  →  "Imperial"
+
+  Level 3: Operations > Projects > Edit Dialog
+  ─────────────────────────────────────────────
+  URL    : /operations/projects  → click Edit on any project
+  Effect : Admin can manually change a project's unitSystem here.
+  API    : PUT /api/projects/:id  with body { unitSystem: "SI" }
+
+  To VERIFY where your project's unit system is stored:
+    1. Go to /operations/projects
+    2. Find your project → click Edit
+    3. See "Unit System" field — this is what's saved in DB
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PART 3 — DUCT CALCULATOR  (/premium-calculator?projectId=X&taskId=Y)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  FILE: app/(admin)/premium-calculator/calculation/page.tsx
+
+  HOW UNIT IS SET ON PAGE LOAD
+  ─────────────────────────────
+  Priority (highest → lowest):
+    1. ductData.unit  from saved JSON (if loading an existing calculation)
+    2. project.unitSystem (from /api/projects/:id)
+    3. company.unitSystem (from preferences context)
+    4. Location detection (IP-based country)
+    5. Default: SI
+
+  This means: if you saved a duct calc in SI, reloading always shows SI
+  regardless of what the project or company setting currently says.
+
+  UNIT SYSTEM DROPDOWN
+  ─────────────────────
+  Location: Bottom of page, "Unit System" card before the Duct Tree
+  Status  : Always ENABLED (was previously disabled when company had a setting — FIXED)
+  Options : SI (Metric) | Imperial
+
+  WHAT HAPPENS WHEN YOU CHANGE THE DROPDOWN
+  ──────────────────────────────────────────
+  Case A — No duct data entered yet:
+    → Unit changes instantly, no confirmation needed
+
+  Case B — Ducts have data (air quantity / friction / velocity entered):
+    → Confirm dialog appears:
+       "All duct values will be converted to [new unit].
+        HVAC space inputs will NOT be auto-converted."
+    → On OK: ALL values in ALL ducts in the tree are converted
+    → Project's unitSystem is also updated in DB (PUT /api/projects/:id)
+
+  CONVERSION FACTORS USED (Duct Calculator)
+  ──────────────────────────────────────────
+  Field           | SI unit     | Imperial unit | Formula (SI → Imperial)
+  ─────────────────────────────────────────────────────────────────────────
+  Air Quantity    | L/s         | CFM           | × 2.11888
+  Friction Loss   | Pa/m        | in.wg/100ft   | ÷ 8.1673
+  Velocity        | m/s         | FPM           | × 196.85
+  Diameter        | mm          | inches        | ÷ 25.4
+  Height / Width  | mm          | inches        | ÷ 25.4
+  Length          | m           | ft            | × 3.28084
+
+  VERIFY EXAMPLE:
+    SI input: Air Quantity = 500 L/s
+    Switch to Imperial → should show: 500 × 2.11888 = 1059.44 CFM ✓
+
+    SI input: Friction = 0.5 Pa/m
+    Switch to Imperial → should show: 0.5 ÷ 8.1673 = 0.0612 in.wg/100ft ✓
+
+    SI input: Velocity = 5 m/s
+    Switch to Imperial → should show: 5 × 196.85 = 984.25 FPM ✓
+
+  WHERE CONVERSION CODE IS:
+    File: lib/utils/duct-unit-conversion.ts
+    Functions:
+      convertDuctValues(duct, fromUnit, toUnit)  — converts one duct node
+      convertDuctTree(ducts[], fromUnit, toUnit) — converts entire tree
+    Called from:
+      handleUnitSystem() → applyUnitChange() in calculation/page.tsx
+
+  SAVING DUCT CALCULATION
+  ────────────────────────
+  When you click "Save", the duct data is saved with the current unit embedded:
+    { ductData: [...], unit: "SI" }  or  { ductData: [...], unit: "Imperial" }
+  So when you reload, it restores the unit that was active when saved.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PART 4 — HVAC SPACE CALCULATOR  (/premium-calculator/space/:spaceId)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  FILE: app/(admin)/premium-calculator/space/[spaceId]/page.tsx
+
+  HOW UNIT IS SET ON PAGE LOAD
+  ─────────────────────────────
+  Uses hook: useProjectUnitSystem(projectId)
+  → Calls /api/projects/:id → gets locked unitSystem for that project
+  → Returns "SI" or "Imperial"
+  There is NO unit toggle on the HVAC page — unit comes from the project.
+
+  LOAD FLOW (existing saved calculation)
+  ──────────────────────────────────────
+  Step 1: Fetch saved HVAC data from /api/hvac-calculations/:recordId
+            → Sets spaceProjectId from the response
+  Step 2: Store raw data in rawStorageData state (not yet in form)
+  Step 3: useProjectUnitSystem hook fetches project → gets unitSystem
+  Step 4: Conversion effect fires: rawStorageData + unitSystem both ready
+            → convertHvacFromStorage(rawData, unitSystem)
+            → Converted values go into form via reset()
+  Step 5: User sees values in their unit system
+
+  SAVE FLOW
+  ──────────
+  Step 1: User fills form (in SI or Imperial — whatever their unit system is)
+  Step 2: User clicks Calculate / Save
+  Step 3: onSubmit runs:
+            → convertHvacToStorage(formData, unitSystem)
+            → Converts all display values back to Imperial
+  Step 4: Converted (Imperial) data sent to API
+  Step 5: API calculates and saves Imperial data to DB
+
+  CONVERSION FACTORS USED (HVAC Calculator)
+  ──────────────────────────────────────────
+  Field Type      | SI unit     | Imperial unit | Formula (Imperial → SI to Display)
+  ─────────────────────────────────────────────────────────────────────────────────
+  Length (width,  | m           | ft            | stored_ft × 0.3048 = display_m
+   height, glass) |             |               |
+  Area (glass,    | m²          | sqft          | stored_sqft × 0.092903 = display_m²
+   partition,roof)|             |               |
+  Volume          | m³          | cuft          | stored_cuft × 0.0283168 = display_m³
+  Temperature     | °C          | °F            | (stored_°F − 32) × 5/9 = display_°C
+  Grain (humidity)| g/kg        | gr/lb         | stored_gr/lb × 0.1429 = display_g/kg
+
+  VERIFY EXAMPLE:
+    DB has: height = 10 ft, project is SI
+    → Page shows: 10 × 0.3048 = 3.048 m ✓
+
+    DB has: area = 100 sqft, project is SI
+    → Page shows: 100 × 0.092903 = 9.29 m² ✓
+
+    DB has: outside temp = 95°F, project is SI
+    → Page shows: (95 − 32) × 5/9 = 35°C ✓
+
+    User enters in SI: width = 5 m (project is SI)
+    → Saved to DB as: 5 ÷ 0.3048 = 16.40 ft ✓
+
+  FIELDS THAT ARE CONVERTED (97 total)
+  ──────────────────────────────────────
+  Category      Count  Fields
+  ─────────────────────────────────────────────────────────────────────────────
+  Length          49   area_width, area_length, height
+                       nGlassLength/Width, neGlass.., eGlass.., seGlass..,
+                       sGlass.., swGlass.., wGlass.., nwGlass.., skyLight L/W
+                       nTransGainWallGlass L/W (×8 directions)
+                       roofSunLength/Width, roofShadedLength/Width
+                       partitionNorth/South/East/West Length/Width
+
+  Area            21   size_sqrft
+                       nGlass, neGlass, eGlass, seGlass, sGlass, swGlass,
+                       wGlass, nwGlass, skyLight
+                       nTransGainWallGlass (×8 directions)
+                       roofSun, roofShaded, partition
+
+  Volume           1   size_cuft
+
+  Temperature     20   Summer: outside, room, outsideWb, roomWb,
+                               outsideDp, roomDp
+                       Winter: outsideWinterDb, roomWinterDb,
+                               outsideWinterWb, roomWinterWb,
+                               outsideWinterDp, roomWinterDp
+                       Monsoon: outsideMonsoonDb, roomMonsoonDb,
+                                outsideMonsoonWb, roomMonsoonWb,
+                                outsideMonsoonDp, roomMonsoonDp
+                       ADP: selected, indicated
+
+  Grain (RH ratio) 6   outsideGr, roomGr (Summer)
+                       outsideWinterGr, roomWinterGr (Winter)
+                       outsideMonsoonGr, roomMonsoonGr (Monsoon)
+
+  FIELDS NOT CONVERTED (by design)
+  ──────────────────────────────────
+  Field                Reason not converted
+  ─────────────────────────────────────────────────────────────────────────────
+  nGlassFactor etc.    Dimensionless ratio (0.56) — same in all unit systems
+  occupancy            Count of people — no units
+  outsideRh, roomRh    % relative humidity — same in all unit systems
+  lighting             W/sqft (kept as-is for now)
+  eqLoad               kW — already SI
+  freshAir             CFM/person (kept as-is for now)
+  AirChange            ACH — dimensionless
+  selectedTR, totalTR  Tons of Refrigeration — unit-less output
+  selectedCFM etc.     Output results — not user input
+
+  WHERE CONVERSION CODE IS:
+    File: lib/utils/hvac-unit-conversion.ts
+    Functions:
+      convertHvacFromStorage(data, unitSystem)  — DB Imperial → form display
+      convertHvacToStorage(data, unitSystem)    — form display → DB Imperial
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PART 5 — UNIT LABELS IN UI (what the user sees in each field)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  HVAC Form Labels:
+  ───────────────────
+  Field            | Imperial shows  | SI shows
+  ─────────────────────────────────────────────
+  Width / Length   | ft              | m
+  Area             | sq ft           | m²
+  Volume           | cu ft           | m³
+  Height           | ft              | m
+  Glass area       | sq ft           | m²
+  Temperature (DB) | °F              | °C
+  Wet Bulb (WB)    | °F              | °C
+  Dew Point (DP)   | °F              | °C
+  Grain (GR)       | gr/lb           | g/kg
+  ADP              | °F              | °C
+  RH               | %               | %  (no change)
+
+  Files responsible for label display:
+    Temperature / Grain : components/hvac/ConditionsSection.tsx
+                          components/hvac/ADPSection.tsx
+    Area / Length labels: components/hvac/ProjectInfoSection.tsx
+                          (uses getAreaUnitLabel(), getLengthUnitLabel())
+
+  DUCT Calculator Labels:
+  ────────────────────────
+  Field            | Imperial shows  | SI shows
+  ─────────────────────────────────────────────
+  Air Quantity     | CFM             | L/S
+  Friction Loss    | in.w.g./100ft   | Pa/m
+  Velocity         | FPM             | m/s
+  Diameter         | inches          | mm
+  Height / Width   | inches          | mm
+  Length           | ft              | m
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PART 6 — ALL FILES INVOLVED (complete list to verify)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  CONVERSION UTILITIES (pure logic — no UI):
+  ─────────────────────────────────────────
+  lib/utils/duct-unit-conversion.ts
+    → convertDuctValues(), convertDuctTree()
+    → Used by: duct calculator page
+
+  lib/utils/hvac-unit-conversion.ts
+    → convertHvacFromStorage(), convertHvacToStorage()
+    → Used by: HVAC space page
+
+  lib/utils/unit-conversion-helpers.ts
+    → convertStoredAreaToDisplay(), convertDisplayAreaToStorage()
+    → convertStoredLengthToDisplay(), convertDisplayLengthToStorage()
+    → convertStoredVolumeToDisplay(), convertDisplayVolumeToStorage()
+    → Used by: hvac-unit-conversion.ts, space/page.tsx
+
+  lib/utils/unit-utils.ts
+    → Base factors: SQFT_TO_SQM=0.092903, FT_TO_M=0.3048, etc.
+    → getAreaUnitLabel(), getLengthUnitLabel(), getVolumeUnitLabel()
+
+  lib/constants/preferences.ts
+    → UnitSystem enum: SI = "SI", IMPERIAL = "Imperial"
+
+  HOOKS:
+  ──────
+  hooks/use-project-unit-system.ts
+    → useProjectUnitSystem(projectId)
+    → Calls /api/projects/:id, returns locked unitSystem for that project
+    → Used by: HVAC space page, HVAC space list page
+
+  PAGES:
+  ──────
+  app/(admin)/premium-calculator/calculation/page.tsx   ← DUCT CALCULATOR
+    → handleUnitSystem() — triggers conversion + confirm dialog + API save
+    → applyUnitChange()  — applies converted values to state
+    → Unit dropdown: always enabled
+
+  app/(admin)/premium-calculator/space/[spaceId]/page.tsx   ← HVAC FORM
+    → rawStorageData state — holds raw Imperial data until unitSystem is ready
+    → Conversion effect — applies convertHvacFromStorage when both ready
+    → onSubmit — calls convertHvacToStorage before POSTing
+
+  app/(admin)/operations/projects/page.tsx   ← PROJECT EDIT DIALOG
+    → Has Unit System dropdown in both Create and Edit dialogs
+    → Calls PUT /api/projects/:id to save
+
+  COMPONENTS (labels/display):
+  ─────────────────────────────
+  components/hvac/ConditionsSection.tsx
+    → tempUnit = SI ? '°C' : '°F'
+    → grainUnit = SI ? 'g/kg' : 'gr/lb'
+    → All temp BaseInput fields use {tempUnit} or {grainUnit}
+
+  components/hvac/ADPSection.tsx
+    → tempUnit = SI ? '°C' : '°F'
+    → Both ADP fields use {tempUnit}
+
+  components/hvac/TabbedInputInterface.tsx
+    → Receives unitSystem prop, passes to ConditionsSection and ADPSection
+
+  components/hvac/ProjectInfoSection.tsx
+    → Uses getAreaUnitLabel(), getLengthUnitLabel() for dimension field labels
+
+  APIs:
+  ──────
+  app/api/projects/[id]/route.ts
+    → GET: resolves and returns unitSystem (project → company → Imperial)
+    → PUT: accepts unitSystem in body, saves to DB
+
+  app/api/hvac-calculations/calculate/route.ts (or similar)
+    → Receives and stores Imperial data (after frontend converts it)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PART 7 — HOW TO VERIFY (step-by-step test cases)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  TEST 1 — HVAC: Enter data in SI, check it saves as Imperial in DB
+  ─────────────────────────────────────────────────────────────────
+  1. Go to /operations/projects → Edit a project → Set Unit System = SI → Save
+  2. Open that project's HVAC space calculator
+  3. Enter: Width = 10, Length = 10 (shows as "m" label)
+  4. Enter: Height = 3 (shows as "m" label)
+  5. Enter: Outside Temp = 35 (shows as "°C" label)
+  6. Click Calculate / Save
+  7. Check DB (hvac_calculations table, spaceInput JSON):
+     → area_width should be ≈ 32.81 (ft)
+     → height should be ≈ 9.84 (ft)
+     → outside should be ≈ 95 (°F)
+     → size_sqrft should be ≈ 1076.39 (sqft)
+  EXPECTED MATH:
+     10 m × 3.28084 = 32.81 ft  ✓
+     3 m  × 3.28084 = 9.84 ft   ✓
+     (35 × 9/5) + 32 = 95°F     ✓
+     10m × 10m = 100 m² = 1076.39 sqft ✓
+
+  TEST 2 — HVAC: Load SI data back, check it shows converted values
+  ─────────────────────────────────────────────────────────────────
+  1. After Test 1, refresh the HVAC page
+  2. Width should show 10 (not 32.81)
+  3. Height should show 3 (not 9.84)
+  4. Outside temp should show 35 (not 95)
+  EXPECTED: All values back in SI ✓
+
+  TEST 3 — HVAC: Change project to Imperial, check labels and values
+  ──────────────────────────────────────────────────────────────────
+  1. Go to /operations/projects → Edit project → Set Unit System = Imperial
+  2. Reload the HVAC page for that project
+  3. Width should now show 32.81 ft (was 10 m)
+  4. Temperature field label should now say "°F"
+  5. Outside temp should show 95 (was 35°C)
+  EXPECTED: Values in Imperial ✓
+
+  TEST 4 — Duct Calculator: Switch SI → Imperial with data
+  ─────────────────────────────────────────────────────────
+  1. Open duct calculator (any project)
+  2. Select SI from Unit System dropdown
+  3. Enter Air Quantity = 500 (L/s)
+  4. Enter Friction Loss = 0.5 (Pa/m)
+  5. Enter Velocity = 5 (m/s)
+  6. Change dropdown to Imperial
+  7. Confirm dialog appears → click "Convert & Change"
+  EXPECTED VALUES:
+     Air Quantity  = 500 × 2.11888  = 1059.44 CFM
+     Friction Loss = 0.5 ÷ 8.1673  = 0.0612 in.wg/100ft
+     Velocity      = 5   × 196.85  = 984.25 FPM
+
+  TEST 5 — Unit System Priority: Project overrides Company
+  ─────────────────────────────────────────────────────────
+  1. Set Company unit = Imperial (Settings page)
+  2. Set specific Project unit = SI (Operations > Projects > Edit)
+  3. Open duct calculator for that project
+  4. Unit dropdown should show SI (not Imperial)
+  EXPECTED: Project unit (SI) wins ✓
+
+  TEST 6 — Conditions tab labels
+  ─────────────────────────────────
+  1. Open HVAC calculator, project is SI
+  2. Go to Conditions tab (Step 5)
+  3. DB (DB), WB, DP fields should show label "°C"
+  4. GR fields should show label "g/kg"
+  5. RH fields should still show "%"
+  EXPECTED: Correct labels per field type ✓
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PART 8 — KNOWN LIMITATIONS (things NOT handled)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  1. Lighting field: Shows W/sqft in both SI and Imperial
+     (In true SI it should be W/m², but this was not changed)
+
+  2. Fresh Air field: Shows CFM/person in both
+     (In true SI it should be L/s per person)
+
+  3. HVAC Output results (TR, CFM, HP): Not converted
+     These are standard HVAC output units used globally
+
+  4. Changing project unit AFTER saving calculations:
+     The saved data in DB will convert correctly on next load
+     because the conversion always reads from DB (Imperial)
+     and converts based on current project unitSystem.
+     So this is handled correctly. ✓
+
+  5. Grain (GR) values: Converted between gr/lb and g/kg
+     Standard conversion: 1 gr/lb = 0.1429 g/kg
+
+================================================================================
+END OF DOCUMENT
+================================================================================

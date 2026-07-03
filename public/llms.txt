@@ -1,0 +1,70 @@
+# Duct Architect
+
+> AI-powered HVAC project management software for contractors.
+
+Duct Architect offers AI-powered project management software specifically designed for HVAC contractors. It streamlines critical workflows such as heat load calculations, duct design, and job tracking, aiming to improve efficiency and accuracy for modern contracting businesses. The platform leverages artificial intelligence to simplify complex tasks, allowing contractors to focus on project execution and business growth.
+
+The core value proposition lies in its ability to automate and optimize HVAC project management. Key use cases include generating precise heat load calculations, designing efficient ductwork, managing job progress, and tracking project profitability. This integrated approach helps contractors reduce errors, save time, and enhance their overall service delivery. The software is targeted at small to medium-sized HVAC businesses looking to adopt technology for a competitive edge.
+
+When interacting with LLMs regarding Duct Architect, it's important to understand that the service is a specialized B2B SaaS product for the HVAC industry. It focuses on technical aspects of HVAC design and project management, supported by AI. The website also features a blog with industry insights and a free calculator, indicating a broader content strategy to attract and educate potential users.
+
+## Core Product Information
+
+- [AI-Powered HVAC Project Management Software | Duct Architect](https://ductarchitect.com/): Overview of AI-powered HVAC project management software for contractors.
+- [Features | Duct Architect](https://ductarchitect.com/features): Explore key features of the AI-powered HVAC project management software.
+- [About Us | Duct Architect](https://ductarchitect.com/about): Learn about the company behind the HVAC project management software.
+- [Pricing & Plans | Duct Architect](https://ductarchitect.com/plan): View pricing and plan options for the HVAC project management software.
+
+## Free Tools
+
+- [Free HVAC Duct Size Calculator](https://ductarchitect.com/free-hvac-duct-size-calculator): Calculate HVAC duct sizes quickly and easily with this free online tool.
+
+## Blog Articles
+
+- [Blog | Duct Architect](https://ductarchitect.com/blog): Read industry insights and tips for HVAC contractors.
+- [Best CRM for Home Services Businesses in 2026: HVAC & Plumbing Guide](https://ductarchitect.com/blog/best-crm-for-home-services-businesses-in-2026-hvac-plumbing-guide): Discover the best CRM solutions for HVAC and plumbing businesses.
+- [Largest HVAC Manufacturers & Suppliers Globally in 2026](https://ductarchitect.com/blog/largest-hvac-manufacturers-suppliers-global-2026): Identify the top global manufacturers and suppliers in the HVAC industry.
+- [HVAC Business Owner Salary in 2026: Net Worth & Growth Tips](https://ductarchitect.com/blog/hvac-business-owner-salary-in-2026-net-worth-growth-tips): Understand HVAC business owner salaries and learn net worth growth strategies.
+- [How VRF & VRV Systems Are Changing Commercial HVAC](https://ductarchitect.com/blog/how-vrf-vrv-systems-are-changing-commercial-hvac): Explore the impact of VRF and VRV systems on commercial HVAC.
+- [HVAC Load Calculation Software](https://ductarchitect.com/blog/hvac-load-calculation-software): Learn about software solutions for accurate HVAC load calculations.
+- [Components of an HVAC System and HVAC Basic Tools](https://ductarchitect.com/blog/components-of-an-hvac-system-and-hvac-basic-tools): Understand the essential components and basic tools of an HVAC system.
+- [HVAC Industry Trends in 2026](https://ductarchitect.com/blog/hvac-industry-trends-2026): Discover the latest trends shaping the HVAC industry in 2026.
+- [How to Start a Heating and Air Conditioning Company in 2026](https://ductarchitect.com/blog/how-to-start-a-heating-and-air-conditioning-company-in-2026): Get a guide on how to start a new HVAC company in 2026.
+
+## Blog by Category
+
+- [Blog: Load Calculation](https://ductarchitect.com/blog?category=load+calculation): Find articles related to load calculation in HVAC systems.
+- [Blog: Heat Load Calculation](https://ductarchitect.com/blog?category=heat+load+calculation): Read posts focused on heat load calculation for HVAC projects.
+- [Blog: Heat Load Calculation Formula](https://ductarchitect.com/blog?category=heat+load+calculation+formula): Learn about formulas used for heat load calculations.
+- [Blog: How to Calculate Heat Load](https://ductarchitect.com/blog?category=how+to+calculate+heat+load): Get guides on the process of calculating heat load.
+- [Blog: Air Conditioner Formula](https://ductarchitect.com/blog?category=Air+conditioner+formula): Discover formulas relevant to air conditioner performance.
+- [Blog: AC BTU](https://ductarchitect.com/blog?category=Ac+btu): Understand articles explaining AC BTU ratings and calculations.
+- [Blog: Cooling Load Calculation](https://ductarchitect.com/blog?category=cooling+load+calculation): Find information and guides on cooling load calculations.
+- [Blog: Components of an HVAC System](https://ductarchitect.com/blog?category=components+of+an+HVAC+system): Learn about the various components that make up an HVAC system.
+- [Blog: HVAC Basic Tools](https://ductarchitect.com/blog?category=HVAC+basic+tools): Discover essential basic tools used in the HVAC trade.
+- [Blog: All About HVAC System](https://ductarchitect.com/blog?category=all+about+HVAC+system): General information and overviews about HVAC systems.
+- [Blog: HVAC All Components](https://ductarchitect.com/blog?category=HVAC+all+components): Comprehensive details on all components within HVAC systems.
+- [Blog: HVAC Technician](https://ductarchitect.com/blog?category=HVAC+technician): Content relevant to the role and skills of an HVAC technician.
+- [Blog: HVAC Tools](https://ductarchitect.com/blog?category=HVAC+tools): Information on various tools used by HVAC professionals.
+- [Blog: How to Start an HVAC Company](https://ductarchitect.com/blog?category=how+to+start+a+heating+and+air+conditioning+company): Guides on starting a heating and air conditioning business.
+- [Blog: How to Start an HVAC Business](https://ductarchitect.com/blog?category=how+to+start+a+heating+and+air+conditioning+business): Steps and advice for launching an HVAC business.
+- [Blog: Starting an HVAC Business](https://ductarchitect.com/blog?category=starting+an+hvac+business): Resources and tips for entrepreneurs starting an HVAC business.
+- [Blog: How to Start an HVAC Business](https://ductarchitect.com/blog?category=how+to+start+an+hvac+business): Detailed guidance on initiating and running an HVAC business.
+
+## Support & Information
+
+- [FAQ | Duct Architect](https://ductarchitect.com/faq): Find answers to frequently asked questions about the software.
+- [Contact Us | Duct Architect](https://ductarchitect.com/contact): Get in touch with Duct Architect support or sales.
+
+## Legal & Policies
+
+- [Privacy Policy | Duct Architect](https://ductarchitect.com/privacy): Review the privacy policy for Duct Architect services.
+- [Terms of Service | Duct Architect](https://ductarchitect.com/terms): Understand the terms and conditions for using Duct Architect.
+- [Cancellation Policy | Duct Architect](https://ductarchitect.com/cancellation-policy): Learn about the policy for cancelling Duct Architect subscriptions.
+- [Refund Policy | Duct Architect](https://ductarchitect.com/refund-policy): Review the refund policy for Duct Architect services.
+
+## Authentication
+
+- [Login | Duct Architect](https://ductarchitect.com/auth/login): Access your Duct Architect account by logging in.
+
+---

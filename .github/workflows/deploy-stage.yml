@@ -1,0 +1,51 @@
+name: Deploy to Stage
+
+on:
+  push:
+    branches:
+      - 'StockOut_Invoice_Maintenance_new_work_26_05_2026'
+
+env:
+  APP_DIR: 'C:\inetpub\vhosts\microlent.com\ductstage.microlent.com\Code B'
+
+concurrency:
+  group: deploy-stage
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, stage]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Copy .env from IIS app directory
+        run: Copy-Item "$env:APP_DIR\.env" "${{ github.workspace }}\.env"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Prisma generate
+        run: npx prisma generate
+
+      - name: Install Puppeteer Chrome
+        run: npx puppeteer browsers install chrome
+
+      - name: Build Next.js
+        run: npm run build
+
+      - name: Sync files to IIS directory
+        run: |
+          robocopy "${{ github.workspace }}" "$env:APP_DIR" /MIR /XD .git /XF .env
+          if ($LASTEXITCODE -le 7) { exit 0 }
+
+      - name: Trigger iisnode zero-downtime recycle
+        run: (Get-Item "$env:APP_DIR\web.config").LastWriteTime = Get-Date
+
+      - name: Verify site is up
+        run: |
+          Start-Sleep -Seconds 15
+          $code = (Invoke-WebRequest -Uri "https://ductstage.microlent.com" -UseBasicParsing -TimeoutSec 30).StatusCode
+          if ($code -ne 200) { exit 1 }
+          Write-Host "Stage site is UP. Status: $code"
